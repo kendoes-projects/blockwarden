@@ -100,6 +100,10 @@ files on the machine. [Security](docs/security.md) explains the model and what i
 - [Storage health](docs/storage.md): disk space, btrfs pools and read-only recovery
 - [Contributing](CONTRIBUTING.md): run it locally, tests and style
 
+## How it was made
+
+The code for Blockwarden was written with [Claude](https://claude.ai), Anthropic's AI assistant.
+
 ## License
 
 MIT. See [LICENSE](LICENSE). Bundled fonts are under the SIL Open Font License (see
