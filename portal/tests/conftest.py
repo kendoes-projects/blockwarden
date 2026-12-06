@@ -10,9 +10,10 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(tempfile.mkdtemp(prefix="blockwarden-test-"))
-for name in ("data", "config", "backups"):
+for name in ("data", "config", "backups", "servers"):
     (ROOT / name).mkdir()
 os.environ.update(DATA_DIR=str(ROOT / "data"), CONFIG_DIR=str(ROOT / "config"), BACKUP_DIR=str(ROOT / "backups"),
+                  SERVERS_DIR=str(ROOT / "servers"),
                   AGENT_URL="unix:" + str(ROOT / "no-helper.sock"), AGENT_TOKEN="x" * 40, SERVER_NAME="Test server")
 
 

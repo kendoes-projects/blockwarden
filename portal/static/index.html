@@ -25,6 +25,7 @@
   <script defer src="/static/js/configs.js?v=100"></script>
   <script defer src="/static/js/world.js?v=100"></script>
   <script defer src="/static/js/extras.js?v=100"></script>
+  <script defer src="/static/js/servers.js?v=100"></script>
   <script defer src="/static/js/mobile.js?v=100"></script>
   <script defer src="/static/js/boot.js?v=100"></script>
 </head>
@@ -80,6 +81,8 @@
     <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
     <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M17 11v6M14 14h6"/></symbol>
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></symbol>
+    <symbol id="i-server" viewBox="0 0 24 24"><path d="M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01"/></symbol>
     <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></symbol>
   </svg>
 
@@ -102,7 +105,7 @@
   <!-- ===================== App ===================== -->
   <div class="app" id="app" hidden>
     <aside class="sidebar">
-      <a class="brand" href="#overview" aria-label="Overview"><svg class="logo logo-default"><use href="#i-logo"/></svg><img class="logo logo-custom" alt="" hidden><span class="brand-name server-name">Blockwarden</span></a>
+      <button type="button" class="brand server-switch" id="server-switch" aria-haspopup="dialog" aria-label="Switch server"><svg class="logo logo-default"><use href="#i-logo"/></svg><img class="logo logo-custom" alt="" hidden><span class="brand-name server-name">Blockwarden</span><svg class="ico switch-chev"><use href="#i-chevron"/></svg></button>
       <a class="top-status" id="top-status" href="#overview" data-tone="pending" aria-label="Server status"><span class="dot"></span><span id="top-status-text">…</span></a>
       <nav class="nav" aria-label="Sections" id="side-nav">
         <a href="#overview" class="nav-link" data-nav="overview"><svg class="ico"><use href="#i-overview"/></svg><span>Overview</span></a>
@@ -115,6 +118,7 @@
         <a href="#configs" class="nav-link" data-nav="configs" data-perm="configs"><svg class="ico"><use href="#i-sliders"/></svg><span>Configs</span></a>
         <a href="#crashes" class="nav-link" data-nav="crashes" data-perm="tab_crashes"><svg class="ico"><use href="#i-alert"/></svg><span>Crashes</span><span class="nav-badge" id="crash-badge" hidden>0</span></a>
         <a href="#settings" class="nav-link" data-nav="settings"><svg class="ico"><use href="#i-gear"/></svg><span>Settings</span></a>
+        <a href="#servers" class="nav-link nav-servers" data-nav="servers"><svg class="ico"><use href="#i-server"/></svg><span>All servers</span></a>
       </nav>
       <div class="sidebar-foot">
         <div class="server-chip">
@@ -673,6 +677,136 @@
         </section>
 
         <!-- ============ SETTINGS ============ -->
+        <!-- ===================== All servers ===================== -->
+        <section class="page" data-page="servers" hidden>
+          <div class="servers-intro">
+            <p class="muted-note" id="servers-note">Every Minecraft server this Blockwarden looks after. Pick one to manage it.</p>
+            <a class="btn btn-primary" href="#new-server" data-perm="servers"><svg class="ico"><use href="#i-plus"/></svg><span>Add a server</span></a>
+          </div>
+          <div class="server-cards" id="server-cards"></div>
+          <article class="card" data-perm="servers" id="cf-key-card">
+            <header class="card-head"><div><h2>CurseForge</h2><p>Installing CurseForge modpacks needs a free API key from <a href="https://console.curseforge.com/" target="_blank" rel="noopener">console.curseforge.com</a></p></div></header>
+            <form class="pad cf-key-form" id="cf-key-form">
+              <label class="field"><span>API key</span><input class="input" id="cf-key" type="password" autocomplete="off" placeholder="Paste your key"></label>
+              <button class="btn btn-secondary" type="submit" id="cf-key-save"><svg class="ico"><use href="#i-save"/></svg><span>Save key</span></button>
+              <p class="muted-note" id="cf-key-state"></p>
+            </form>
+          </article>
+        </section>
+
+        <!-- ===================== New server ===================== -->
+        <section class="page" data-page="new-server" hidden>
+          <form id="ns-form" class="ns-form" novalidate>
+            <p class="ns-lede" id="ns-lede">Blockwarden downloads everything, sets it up and starts it. You can change all of this later.</p>
+            <p class="ns-blocked" id="ns-blocked" hidden></p>
+
+            <article class="card ns-step">
+              <header class="card-head"><div><h2><span class="ns-num">1</span>What to run</h2><p>A server type and version, or a ready-made modpack</p></div></header>
+              <div class="pad">
+                <div class="segmented ns-source" role="radiogroup" aria-label="What to run">
+                  <button type="button" role="radio" data-src="type" aria-checked="true">Server type</button>
+                  <button type="button" role="radio" data-src="modrinth" aria-checked="false">Modrinth pack</button>
+                  <button type="button" role="radio" data-src="curseforge" aria-checked="false">CurseForge pack</button>
+                  <button type="button" role="radio" data-src="upload" aria-checked="false">My own files</button>
+                </div>
+
+                <div class="ns-pane" data-pane="type">
+                  <div class="loader-cards" id="ns-loaders" role="radiogroup" aria-label="Server type"></div>
+                  <div class="ns-row">
+                    <label class="field"><span>Minecraft version</span><select class="input select" id="ns-mc"></select></label>
+                    <label class="field" id="ns-lv-field" hidden><span id="ns-lv-label">Loader version</span><select class="input select" id="ns-lv"></select></label>
+                  </div>
+                  <p class="muted-note" id="ns-java"></p>
+                </div>
+
+                <div class="ns-pane" data-pane="modrinth" hidden>
+                  <div class="ns-search"><input class="input" id="ns-mr-q" type="search" placeholder="Search Modrinth modpacks" aria-label="Search Modrinth modpacks"><button class="btn btn-secondary" type="button" id="ns-mr-go"><svg class="ico"><use href="#i-search"/></svg><span>Search</span></button></div>
+                  <ul class="pack-list" id="ns-mr-list"></ul>
+                  <label class="field" id="ns-mr-ver-field" hidden><span>Version</span><select class="input select" id="ns-mr-ver"></select></label>
+                </div>
+
+                <div class="ns-pane" data-pane="curseforge" hidden>
+                  <p class="muted-note" id="ns-cf-nokey" hidden>CurseForge needs an API key first. Add it on the <a href="#servers">All servers</a> page.</p>
+                  <div class="ns-search" id="ns-cf-search"><input class="input" id="ns-cf-q" type="search" placeholder="Search CurseForge modpacks" aria-label="Search CurseForge modpacks"><button class="btn btn-secondary" type="button" id="ns-cf-go"><svg class="ico"><use href="#i-search"/></svg><span>Search</span></button></div>
+                  <ul class="pack-list" id="ns-cf-list"></ul>
+                  <label class="field" id="ns-cf-ver-field" hidden><span>Version</span><select class="input select" id="ns-cf-ver"></select></label>
+                  <p class="muted-note" id="ns-cf-note"></p>
+                </div>
+
+                <div class="ns-pane" data-pane="upload" hidden>
+                  <label class="dropzone" for="ns-up-file" id="ns-up-drop"><svg class="ico"><use href="#i-upload"/></svg><span><strong>A server folder (.zip) or a Modrinth pack (.mrpack)</strong><small id="ns-up-state">For example a CurseForge server pack you downloaded yourself, or a server you're moving here</small></span></label>
+                  <input type="file" id="ns-up-file" accept=".zip,.mrpack" hidden>
+                </div>
+              </div>
+            </article>
+
+            <article class="card ns-step">
+              <header class="card-head"><div><h2><span class="ns-num">2</span>World</h2><p>Start fresh, or bring a world you already have</p></div></header>
+              <div class="pad">
+                <div class="segmented" role="radiogroup" aria-label="World">
+                  <button type="button" role="radio" data-world="new" aria-checked="true">New world</button>
+                  <button type="button" role="radio" data-world="upload" aria-checked="false">Bring a world</button>
+                </div>
+                <div class="ns-pane" data-wpane="new">
+                  <label class="field"><span>Seed <small class="muted-note">(optional)</small></span><input class="input" id="ns-seed" maxlength="64" placeholder="Leave empty for a random world"></label>
+                </div>
+                <div class="ns-pane" data-wpane="upload" hidden>
+                  <label class="dropzone" for="ns-world-file" id="ns-world-drop"><svg class="ico"><use href="#i-upload"/></svg><span><strong>A world as a .zip</strong><small id="ns-world-state">Zip the world folder (the one with level.dat in it)</small></span></label>
+                  <input type="file" id="ns-world-file" accept=".zip" hidden>
+                </div>
+              </div>
+            </article>
+
+            <article class="card ns-step" id="ns-starters-card" hidden>
+              <header class="card-head"><div><h2><span class="ns-num">3</span>Start with</h2><p id="ns-starters-about">Popular basics from Modrinth. Untick anything you don't want.</p></div></header>
+              <div class="pad"><div class="starter-list" id="ns-starters"></div></div>
+            </article>
+
+            <article class="card ns-step">
+              <header class="card-head"><div><h2><span class="ns-num" id="ns-num-settings">4</span>Settings</h2><p>All of these can be changed later in server.properties</p></div></header>
+              <div class="pad ns-settings">
+                <label class="field ns-wide"><span>Server name</span><input class="input" id="ns-name" maxlength="48" required placeholder="e.g. Survival with friends"></label>
+                <label class="field"><span>Game port</span><input class="input" id="ns-port" type="number" min="1024" max="65535"></label>
+                <label class="field ns-mem"><span>Memory <output id="ns-mem-out"></output></span><input type="range" id="ns-mem" min="1024" max="16384" step="512" value="4096"></label>
+                <label class="field"><span>Game mode</span><select class="input select" id="ns-mode"><option value="survival">Survival</option><option value="creative">Creative</option><option value="adventure">Adventure</option><option value="spectator">Spectator</option></select></label>
+                <label class="field"><span>Difficulty</span><select class="input select" id="ns-diff"><option value="peaceful">Peaceful</option><option value="easy">Easy</option><option value="normal" selected>Normal</option><option value="hard">Hard</option></select></label>
+                <label class="field"><span>Most players at once</span><input class="input" id="ns-max" type="number" min="1" max="500" value="20"></label>
+                <label class="field ns-wide"><span>Message in the server list</span><input class="input" id="ns-motd" maxlength="120" placeholder="Uses the server name if left empty"></label>
+                <label class="field ns-wide"><span>Address players type <small class="muted-note">(optional, shown with a copy button)</small></span><input class="input" id="ns-addr" maxlength="120" placeholder="e.g. play.example.com"></label>
+                <div class="ns-switches ns-wide">
+                  <label class="switch-row"><span><strong>Whitelist</strong><small>Only people you add can join</small></span><input type="checkbox" class="switch" id="ns-wl"></label>
+                  <label class="switch-row"><span><strong>Player vs player</strong><small>Players can hurt each other</small></span><input type="checkbox" class="switch" id="ns-pvp" checked></label>
+                  <label class="switch-row"><span><strong>Check Minecraft accounts</strong><small>Turn off only for offline LAN play</small></span><input type="checkbox" class="switch" id="ns-online" checked></label>
+                  <label class="switch-row"><span><strong>Hardcore</strong><small>One life; the world is lost on death</small></span><input type="checkbox" class="switch" id="ns-hard"></label>
+                </div>
+              </div>
+            </article>
+
+            <article class="card ns-step ns-final">
+              <header class="card-head"><div><h2><span class="ns-num" id="ns-num-final">5</span>Create</h2><p id="ns-summary">—</p></div></header>
+              <div class="pad">
+                <label class="check-line ns-eula"><input type="checkbox" id="ns-eula"> <span>I agree to the <a href="https://aka.ms/MinecraftEULA" target="_blank" rel="noopener">Minecraft End User License Agreement</a></span></label>
+                <p class="field-error" id="ns-error" role="alert"></p>
+                <div class="ns-actions">
+                  <a class="btn btn-secondary" href="#servers">Cancel</a>
+                  <button class="btn btn-primary" type="submit" id="ns-create"><svg class="ico"><use href="#i-play"/></svg><span>Create server</span></button>
+                </div>
+              </div>
+            </article>
+          </form>
+
+          <article class="card ns-progress" id="ns-progress" hidden>
+            <header class="card-head"><div><h2 id="ns-prog-title">Setting up</h2><p id="ns-prog-step">Starting…</p></div></header>
+            <div class="pad">
+              <ol class="prog-steps" id="ns-prog-steps"></ol>
+              <pre class="code-view prog-log" id="ns-prog-log" aria-live="polite"></pre>
+              <div class="ns-actions">
+                <a class="btn btn-secondary" href="#servers">All servers</a>
+                <button class="btn btn-primary" type="button" id="ns-open" hidden><svg class="ico"><use href="#i-play"/></svg><span>Open the server</span></button>
+              </div>
+            </div>
+          </article>
+        </section>
         <section class="page" data-page="settings" hidden>
           <div class="tabs settings-tabs" role="tablist" aria-label="Settings sections">
             <button type="button" role="tab" class="tab" data-sec-tab="account" aria-selected="true"><svg class="ico"><use href="#i-lock"/></svg>You</button>
@@ -836,6 +970,7 @@
         <a href="#configs" class="more-link" data-nav="configs" data-perm="configs"><svg class="ico"><use href="#i-sliders"/></svg><span>Configs</span></a>
         <a href="#crashes" class="more-link" data-nav="crashes" data-perm="tab_crashes"><svg class="ico"><use href="#i-alert"/></svg><span>Crashes</span><i class="more-badge" id="more-crash-badge" hidden>0</i></a>
         <a href="#settings" class="more-link" data-nav="settings"><svg class="ico"><use href="#i-gear"/></svg><span>Settings</span></a>
+        <a href="#servers" class="more-link" data-nav="servers"><svg class="ico"><use href="#i-server"/></svg><span>All servers</span></a>
         <button type="button" class="more-link" id="more-theme"><svg class="ico"><use href="#i-auto"/></svg><span>Appearance</span></button>
         <button type="button" class="more-link" id="more-style"><svg class="ico"><use href="#i-star"/></svg><span>Theme: Overgrown</span></button>
       </div>

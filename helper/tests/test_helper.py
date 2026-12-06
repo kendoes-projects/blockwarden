@@ -2,6 +2,7 @@
 import os
 
 os.environ.setdefault("EVENTS_FILE", os.path.join(os.path.dirname(__file__), ".events-test.json"))
+import json  # noqa: E402
 import time  # noqa: E402
 
 import pytest  # noqa: E402
@@ -147,7 +148,7 @@ def process_env(tmp_path, monkeypatch):
     folder.mkdir()
     (folder / "server.jar").write_text("jar")
     (folder / "blockwarden-launch.json").write_text(
-        '{"java": "%s", "args": ["-Xms1G", "-Xmx2G", "-jar", "server.jar", "nogui"]}' % java)
+        json.dumps({"java": str(java), "args": ["-Xms1G", "-Xmx2G", "-jar", "server.jar", "nogui"]}))
     monkeypatch.setattr(helper, "SERVERS_ROOT", str(root))
     monkeypatch.setattr(helper, "CONTROL", "process")
     helper.PROCESS_REGISTRY.data = {}
@@ -163,7 +164,7 @@ def process_env(tmp_path, monkeypatch):
 ])
 def test_launch_command_refuses(process_env, args, message):
     root, folder, java = process_env
-    (folder / "blockwarden-launch.json").write_text('{"java": "%s", "args": %s}' % (java, __import__("json").dumps(args)))
+    (folder / "blockwarden-launch.json").write_text(json.dumps({"java": str(java), "args": args}))
     with pytest.raises(ValueError, match=message):
         helper.launch_command(str(folder))
 
@@ -173,7 +174,7 @@ def test_launch_command_refuses_other_java(process_env, tmp_path):
     other = tmp_path / "java"
     other.write_text("#!/bin/sh\n")
     other.chmod(0o755)
-    (folder / "blockwarden-launch.json").write_text('{"java": "%s", "args": ["-jar", "server.jar"]}' % other)
+    (folder / "blockwarden-launch.json").write_text(json.dumps({"java": str(other), "args": ["-jar", "server.jar"]}))
     with pytest.raises(ValueError, match="Java"):
         helper.launch_command(str(folder))
 

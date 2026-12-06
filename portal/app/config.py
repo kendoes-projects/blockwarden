@@ -51,13 +51,24 @@ SYSFS_BTRFS = Path(_env("SYSFS_BTRFS", "/sys/fs/btrfs"))
 MC_CONTAINER = _env("MC_CONTAINER", "minecraft")              # the server's container, or systemd unit on plain Linux
 PORTAL_CONTAINER = _env("PORTAL_CONTAINER", "blockwarden")
 HELPER_CONTAINER = _env("HELPER_CONTAINER", "blockwarden-helper")
-CONTROL = _env("CONTROL", "docker")                            # docker or systemd (how the helper runs the server)
+CONTROL = _env("CONTROL", "docker")                            # docker, systemd or process (how the helper runs servers)
+
+
+# ---------- several servers ----------
+# Blockwarden's front process (app.hub) runs one copy of this app per Minecraft server and passes it
+# these. A copy that has HUB_SECRET set trusts the signed-in user the hub passes along, and nothing else.
+HUB_SECRET = _env("HUB_SECRET")
+WORKER = _env("BW_WORKER")                  # this copy's server (its short name), when run by the hub
+AGENT_TARGET = _env("AGENT_TARGET")         # which of the helper's servers this copy controls
+SERVERS_DIR = Path(_env("SERVERS_DIR", "/servers"))   # where new servers' folders go (as this app sees them)
 
 
 def helper_start_command():
     """What to type to start the helper again if it stops."""
     if CONTROL == "systemd":
         return "sudo systemctl start blockwarden-helper"
+    if CONTROL == "process":
+        return "Start the Blockwarden Helper task in Windows Task Scheduler" if os.name == "nt" else "Start blockwarden-helper again"
     return f"docker start {HELPER_CONTAINER}"
 
 MODRINTH_API = _env("MODRINTH_API", "https://api.modrinth.com/v2").rstrip("/")

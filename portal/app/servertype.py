@@ -51,6 +51,17 @@ def _mc_from_libraries(root: Path):
     return vs[-1] if vs else None
 
 
+def neoforge_mc(v):
+    """NeoForge's version to Minecraft's: 21.1.77 -> 1.21.1, 20.4.10-beta -> 1.20.4, and since Minecraft's
+    year-based versions four parts, the first three Minecraft's: 26.1.0.10-beta -> 26.1, 26.1.2.5 -> 26.1.2."""
+    parts = v.split("-")[0].split("+")[0].split(".")
+    if not all(p.isdigit() for p in parts) or len(parts) < 2:
+        return None
+    if len(parts) >= 4:
+        return ".".join(parts[:2]) if parts[2] == "0" else ".".join(parts[:3])
+    return f"1.{parts[0]}" + (f".{parts[1]}" if parts[1] != "0" else "")
+
+
 def detect(root: Path):
     """Best guess from the files. Returns {loader, mc_version, loader_version, how}."""
     libs = root / "libraries"
@@ -58,9 +69,7 @@ def detect(root: Path):
     nf = _versions_in(libs / "net" / "neoforged" / "neoforge")
     if nf:
         v = nf[-1]
-        major, minor = (v.split(".") + ["0"])[:2]
-        mc = f"1.{major}" + (f".{minor}" if minor != "0" else "")
-        return {"loader": "neoforge", "mc_version": mc, "loader_version": v, "how": "libraries/net/neoforged"}
+        return {"loader": "neoforge", "mc_version": neoforge_mc(v), "loader_version": v, "how": "libraries/net/neoforged"}
     # NeoForge for 1.20.1 still used the forge folder layout under net/neoforged/forge
     nff = _versions_in(libs / "net" / "neoforged" / "forge")
     if nff:

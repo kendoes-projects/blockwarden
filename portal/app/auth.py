@@ -2,12 +2,13 @@
 import base64
 import hashlib
 import hmac
+import json
 import secrets
 import time
 
 from fastapi import Depends, HTTPException, Request
 
-from . import db
+from . import config, db
 from .config import SESSION_DAYS, TRUST_PROXY
 
 COOKIE = "bw_session"
@@ -47,6 +48,7 @@ FEATURES = [
     ("users", "Admin", "Manage users", "Add, remove and reset passwords for Blockwarden accounts"),
     ("settings", "Admin", "Portal settings", "Portal logo, Discord alerts, resource limits, item pictures"),
     ("access", "Admin", "Manage access", "Choose what each role and user can see and do"),
+    ("servers", "Admin", "Add & remove servers", "Create new Minecraft servers and remove ones Blockwarden made"),
 ]
 FEATURE_KEYS = [f[0] for f in FEATURES]
 ALL_PERMS = {"view", *FEATURE_KEYS}
@@ -66,7 +68,7 @@ RANK = {r: i for i, r in enumerate(["viewer", "moderator", "admin", "owner"])}
 
 
 # Features added after a role or user was customised: give them to whoever the default would, once.
-NEW_FEATURES = {"chat", "joins", "grief", "health"}
+NEW_FEATURES = {"chat", "joins", "grief", "health", "servers"}
 
 
 def migrate_new_features():
@@ -167,7 +169,15 @@ def create_user(username, password, role):
 
 
 # ---------- client identity ----------
+def from_hub(request: Request) -> bool:
+    """True when this copy runs behind the hub and the request really came through it."""
+    secret = config.HUB_SECRET
+    return bool(secret) and hmac.compare_digest(request.headers.get("x-bw-hub", "").encode(), secret.encode())
+
+
 def client_ip(request: Request) -> str:
+    if config.HUB_SECRET:
+        return request.headers.get("x-bw-client-ip", "?")[:64] if from_hub(request) else "?"
     if TRUST_PROXY == "cloudflare":
         cf = request.headers.get("cf-connecting-ip")
         if cf:
@@ -228,7 +238,45 @@ def end_user_sessions(user_id):
     db.run("DELETE FROM sessions WHERE user_id=?", (user_id,))
 
 
+def hub_user(request: Request):
+    """The signed-in user the hub passed along (base64 JSON in X-BW-User), or None."""
+    if not from_hub(request):
+        return None
+    raw = request.headers.get("x-bw-user")
+    if not raw:
+        return None
+    try:
+        u = json.loads(base64.b64decode(raw, validate=True))
+        return {"id": int(u["id"]), "username": str(u["username"]), "role": str(u["role"]),
+                "perms": sorted(p for p in u.get("perms", []) if p in ALL_PERMS)}
+    except (ValueError, KeyError, TypeError):
+        return None
+
+
+def session_user(token):
+    """The user behind a session cookie (refreshing its expiry), or None."""
+    if not token:
+        return None
+    th = _hash_token(token)
+    row = db.one("""SELECT u.id, u.username, u.role, u.disabled, s.expires FROM sessions s JOIN users u ON u.id=s.user_id
+                    WHERE s.token_hash=?""", (th,))
+    now = time.time()
+    if not row or row["expires"] < now or row["disabled"]:
+        return None
+    if row["expires"] - now < SESSION_DAYS * 86400 - 3600:
+        db.run("UPDATE sessions SET expires=? WHERE token_hash=?", (now + SESSION_DAYS * 86400, th))
+    row["perms"] = sorted(effective_perms(row["id"], row["role"]))
+    return row
+
+
 def current_user(request: Request):
+    if config.HUB_SECRET:                       # a server's copy behind the hub
+        user = hub_user(request)
+        if not user:
+            raise HTTPException(401, "Please sign in.")
+        if request.method not in ("GET", "HEAD", "OPTIONS") and request.headers.get("x-blockwarden") != "1":
+            raise HTTPException(403, "Request blocked (missing Blockwarden header).")
+        return user
     token = request.cookies.get(COOKIE)
     if not token:
         raise HTTPException(401, "Please sign in.")
