@@ -1,6 +1,7 @@
 """Talks to the control helper (the only thing allowed to start/stop the container)."""
 import asyncio
 import time
+from urllib.parse import quote
 
 import httpx
 
@@ -12,10 +13,17 @@ class ConsoleUnavailable(RuntimeError):
 
 
 class Agent:
-    def __init__(self):
+    """Requests for one server. With a target (AGENT_TARGET, or given), they go to /t/<target>/...;
+    without one, to the helper's old single-server requests."""
+
+    def __init__(self, target=None):
+        self.target = config.AGENT_TARGET if target is None else target
         self._cache = None
         self._cache_at = 0
         self._refreshing = False
+
+    def _p(self, what):
+        return f"/t/{quote(self.target, safe='')}/{what}" if self.target else f"/{what}"
 
     def _client(self, timeout=30):
         # AGENT_URL is either "unix:/run/blockwarden/agent.sock" (the normal install: a private
@@ -44,7 +52,7 @@ class Agent:
     async def _refresh(self):
         try:
             async with self._client(25) as c:
-                r = await c.get("/status")
+                r = await c.get(self._p("status"))
             data = r.json() if r.headers.get("content-type", "").startswith("application/json") else {}
             if r.status_code != 200:
                 data = {"state": "unknown", "running": False, "error": data.get("detail", f"helper returned {r.status_code}")}
@@ -59,7 +67,7 @@ class Agent:
 
     async def action(self, action, t=90):
         async with self._client(t + 40) as c:
-            r = await c.post(f"/{action}", params={"t": t})
+            r = await c.post(self._p(action), params={"t": t})
         self._cache = None
         if r.status_code != 200:
             try:
@@ -73,7 +81,7 @@ class Agent:
         """Send one allowed spark command to the server console. Raises ConsoleUnavailable if the
         Minecraft container doesn't have its console pipe turned on."""
         async with self._client(30) as c:
-            r = await c.post("/console", json={"command": command})
+            r = await c.post(self._p("console"), json={"command": command})
         try:
             data = r.json()
         except ValueError:
@@ -97,10 +105,52 @@ class Agent:
         """The server's own output from the helper ("" if the helper can't be reached)."""
         try:
             async with self._client(20) as c:
-                r = await c.get("/logs", params={"tail": tail})
+                r = await c.get(self._p("logs"), params={"tail": tail})
             return r.json().get("text", "") if r.status_code == 200 else ""
         except (httpx.HTTPError, ValueError):
             return ""
 
 
 agent = Agent()
+
+
+class Helper:
+    """Helper requests that aren't about one server: what it can do, its servers, creating and removing."""
+
+    def __init__(self):
+        self._agent = Agent(target="")
+
+    async def _call(self, method, path, timeout=30, **kw):
+        async with self._agent._client(timeout) as c:
+            r = await c.request(method, path, **kw)
+        try:
+            data = r.json()
+        except ValueError:
+            data = {"detail": r.text[:200]}
+        return r.status_code, data
+
+    async def info(self):
+        try:
+            code, data = await self._call("GET", "/info", 10)
+        except httpx.HTTPError as exc:
+            return {"error": f"Control helper unreachable ({exc.__class__.__name__})", "can_create": False}
+        if code != 200:
+            return {"error": data.get("detail", f"helper returned {code}"), "can_create": False}
+        return data
+
+    async def targets(self):
+        code, data = await self._call("GET", "/targets", 15)
+        return data.get("targets", []) if code == 200 else []
+
+    async def create(self, spec, replace_name=None):
+        path = f"/t/{quote(replace_name, safe='')}/recreate" if replace_name else "/create"
+        return await self._call("POST", path, 1900, json=spec)
+
+    async def remove(self, name):
+        return await self._call("POST", f"/t/{quote(name, safe='')}/remove", 200)
+
+    def for_target(self, name):
+        return Agent(target=name)
+
+
+helper = Helper()

@@ -6,6 +6,10 @@
   async function enter(known) {
     const me = known || await api('me');
     App.me = me;
+    if (me.current && me.current !== load(SERVER_KEY)) rememberServer(me.current);
+    document.body.classList.toggle('no-server', !me.server);
+    document.body.classList.toggle('many-servers', (me.servers || []).length > 1);
+    if (me.panel_unavailable) tell("This server's panel is still starting. Give it a few seconds, then refresh.", true);
     showApp();
     $$('.server-name').forEach((n) => { n.textContent = me.server_name; });
     const srv = me.server || {};

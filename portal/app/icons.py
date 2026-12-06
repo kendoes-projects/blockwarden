@@ -20,7 +20,7 @@ import httpx
 
 from . import config, db, mcfiles
 
-VANILLA_ZIP = config.CONFIG_DIR / "vanilla-assets.zip"
+VANILLA_ZIP = Path(os.environ.get("ICONS_DIR") or config.CONFIG_DIR) / "vanilla-assets.zip"   # shared by all servers
 MANIFEST_URL = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json"
 ALLOWED_HOSTS = {"piston-meta.mojang.com", "piston-data.mojang.com", "launchermeta.mojang.com", "launcher.mojang.com"}
 NAME_RE = re.compile(r"^[a-z0-9_.\-]{1,64}$")

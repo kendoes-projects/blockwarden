@@ -18,8 +18,24 @@ const App = {
 };
 
 /* ---------------- API ---------------- */
+/* Which server the page is looking at: remembered per browser, and sent with every request (the hub
+   passes each request to that server's own copy of the panel). Images and links use the bw_server cookie. */
+const SERVER_KEY = 'bw-server';
+function serverSlug() { return App.me?.current || load(SERVER_KEY) || ''; }
+function rememberServer(slug) {
+  store(SERVER_KEY, slug || '');
+  document.cookie = `bw_server=${encodeURIComponent(slug || '')}; path=/; SameSite=Strict${location.protocol === 'https:' ? '; Secure' : ''}`;
+}
+function switchServer(slug) {
+  rememberServer(slug);
+  location.hash = '#overview';
+  location.reload();
+}
+
 async function api(path, options = {}) {
   const config = { credentials: 'same-origin', ...options, headers: { 'X-Blockwarden': '1', ...(options.headers || {}) } };
+  const slug = serverSlug();
+  if (slug && !config.headers['X-Blockwarden-Server']) config.headers['X-Blockwarden-Server'] = slug;
   if (config.body && !(config.body instanceof FormData) && typeof config.body !== 'string') {
     config.body = JSON.stringify(config.body);
     config.headers['Content-Type'] = 'application/json';
@@ -310,11 +326,13 @@ function applyPerms(root = document) {
 }
 
 /* ---------------- router ---------------- */
-const PAGE_NAMES = ['overview', 'console', 'players', 'mods', 'performance', 'automation', 'world', 'configs', 'crashes', 'settings'];
-const PAGE_PERM = { console: 'tab_console', players: 'tab_players', mods: 'tab_mods', performance: 'tab_performance', automation: 'tab_automation', world: 'tab_world', configs: 'configs', crashes: 'tab_crashes' };
+const PAGE_NAMES = ['overview', 'console', 'players', 'mods', 'performance', 'automation', 'world', 'configs', 'crashes', 'settings', 'servers', 'new-server'];
+const HUB_PAGES = new Set(['servers', 'new-server']);   // pages that work with no server at all
+const PAGE_PERM = { console: 'tab_console', players: 'tab_players', mods: 'tab_mods', performance: 'tab_performance', automation: 'tab_automation', world: 'tab_world', configs: 'configs', crashes: 'tab_crashes', 'new-server': 'servers' };
 function pageAllowed(p) { return !PAGE_PERM[p] || App.can(PAGE_PERM[p]); }
 const PAGE_TITLES = { overview: 'Overview', console: 'Console', players: 'Players', mods: 'Mods', performance: 'Performance',
-  automation: 'Automation', world: 'World', configs: 'Configs', crashes: 'Crashes', settings: 'Settings' };
+  automation: 'Automation', world: 'World', configs: 'Configs', crashes: 'Crashes', settings: 'Settings',
+  servers: 'All servers', 'new-server': 'Add a server' };
 /* What this server is: "Forge 1.20.1", "Paper 1.21.4"; and whether it has mods or plugins. */
 function serverLabel() { const s = App.me?.server || {}; return `${s.loader_label || 'Minecraft'} ${s.mc_version || ''}`.trim(); }
 function addonNoun(plural = true) { const n = App.me?.server?.addon_noun || 'mod'; return plural ? `${n}s` : n; }
@@ -324,6 +342,10 @@ function route() {
   const [name, anchor] = (location.hash.replace('#', '') || 'overview').split('#');
   let page = PAGE_NAMES.includes(name) ? name : 'overview';
   if (App.me && !pageAllowed(page)) { page = 'overview'; history.replaceState(null, '', '#overview'); }
+  if (App.me && !App.me.server && !HUB_PAGES.has(page)) {     // no server to show yet: the list (or the wizard)
+    page = App.me.servers?.length || !App.can('servers') ? 'servers' : 'new-server';
+    history.replaceState(null, '', `#${page}`);
+  }
   if (App.current && App.current !== page) App.pages[App.current]?.hide?.();
   $$('[data-page]').forEach((s) => { s.hidden = s.dataset.page !== page; });
   $$('[data-nav]').forEach((a) => a.classList.toggle('active', a.dataset.nav === page));
