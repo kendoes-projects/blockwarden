@@ -9,16 +9,16 @@ def fake_pool(root, fsid, small, big, data_raid0, meta_raid1, meta_used):
     for name, size in (("nvme0", big), ("nvme1", small)):
         d = base / "devices" / name
         d.mkdir(parents=True)
-        (d / "size").write_text(str(size // 512))
+        (d / "size").write_text(str(size // 512), "utf-8")
     for kind, prof, total, used in (("data", "raid0", data_raid0, data_raid0 * 0.95), ("metadata", "raid1", meta_raid1, meta_used),
                                     ("system", "raid1", 32 * 1024 ** 2, 1024 ** 2)):
         a = base / "allocation" / kind
         (a / prof).mkdir(parents=True)
-        (a / "total_bytes").write_text(str(int(total)))
-        (a / "bytes_used").write_text(str(int(used)))
-        (a / prof / "total_bytes").write_text(str(int(total)))
+        (a / "total_bytes").write_text(str(int(total)), "utf-8")
+        (a / "bytes_used").write_text(str(int(used)), "utf-8")
+        (a / prof / "total_bytes").write_text(str(int(total)), "utf-8")
         for k in ("bytes_reserved", "bytes_pinned", "bytes_may_use"):
-            (a / k).write_text("0")
+            (a / k).write_text("0", "utf-8")
 
 
 def test_small_drive_full_is_critical(tmp_path, monkeypatch):

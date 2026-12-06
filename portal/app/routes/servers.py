@@ -47,7 +47,7 @@ async def _live(s):
 
 def _props_port(s):
     try:
-        for line in (Path(s["data_dir"]) / "server.properties").read_text(errors="replace").splitlines():
+        for line in (Path(s["data_dir"]) / "server.properties").read_text("utf-8", "replace").splitlines():
             k, _, v = line.partition("=")
             if k.strip() == "server-port" and v.strip().isdigit():
                 return int(v)
@@ -84,7 +84,7 @@ async def new_info(user=Depends(require("servers"))):
     info = await agent_client.helper.info()
     host_mem = 0
     try:
-        with open("/proc/meminfo") as f:
+        with open("/proc/meminfo", encoding="utf-8") as f:
             host_mem = int(next(x for x in f if x.startswith("MemTotal")).split()[1]) // 1024
     except (OSError, StopIteration, ValueError):
         pass

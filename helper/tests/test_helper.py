@@ -116,7 +116,7 @@ def test_docker_spec_refuses(docker_env, change, message):
 
 
 def test_inside_keeps_paths_in_the_folder(tmp_path):
-    (tmp_path / "server.jar").write_text("x")
+    (tmp_path / "server.jar").write_text("x", "utf-8")
     assert helper.inside(tmp_path, "server.jar") == (tmp_path / "server.jar").resolve()
     for bad in ("../x.jar", "/etc/passwd", "C:\\x.jar", "libraries/../../x"):
         assert helper.inside(tmp_path, bad) is None
@@ -142,13 +142,13 @@ def process_env(tmp_path, monkeypatch):
     root = tmp_path / "servers"
     java = root / ".blockwarden" / "java" / "21" / "bin" / "java"
     java.parent.mkdir(parents=True)
-    java.write_text(FAKE_SERVER)
+    java.write_text(FAKE_SERVER, "utf-8")
     java.chmod(0o755)
     folder = root / "creative"
     folder.mkdir()
-    (folder / "server.jar").write_text("jar")
+    (folder / "server.jar").write_text("jar", "utf-8")
     (folder / "blockwarden-launch.json").write_text(
-        json.dumps({"java": str(java), "args": ["-Xms1G", "-Xmx2G", "-jar", "server.jar", "nogui"]}))
+        json.dumps({"java": str(java), "args": ["-Xms1G", "-Xmx2G", "-jar", "server.jar", "nogui"]}), "utf-8")
     monkeypatch.setattr(helper, "SERVERS_ROOT", str(root))
     monkeypatch.setattr(helper, "CONTROL", "process")
     helper.PROCESS_REGISTRY.data = {}
@@ -164,7 +164,7 @@ def process_env(tmp_path, monkeypatch):
 ])
 def test_launch_command_refuses(process_env, args, message):
     root, folder, java = process_env
-    (folder / "blockwarden-launch.json").write_text(json.dumps({"java": str(java), "args": args}))
+    (folder / "blockwarden-launch.json").write_text(json.dumps({"java": str(java), "args": args}), "utf-8")
     with pytest.raises(ValueError, match=message):
         helper.launch_command(str(folder))
 
@@ -172,9 +172,9 @@ def test_launch_command_refuses(process_env, args, message):
 def test_launch_command_refuses_other_java(process_env, tmp_path):
     root, folder, _ = process_env
     other = tmp_path / "java"
-    other.write_text("#!/bin/sh\n")
+    other.write_text("#!/bin/sh\n", "utf-8")
     other.chmod(0o755)
-    (folder / "blockwarden-launch.json").write_text(json.dumps({"java": str(other), "args": ["-jar", "server.jar"]}))
+    (folder / "blockwarden-launch.json").write_text(json.dumps({"java": str(other), "args": ["-jar", "server.jar"]}), "utf-8")
     with pytest.raises(ValueError, match="Java"):
         helper.launch_command(str(folder))
 

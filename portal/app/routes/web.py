@@ -23,7 +23,7 @@ _bundle = {"sig": None}
 
 def _bundle_state():
     html_path = config.STATIC_DIR / "index.html"
-    html = html_path.read_text()
+    html = html_path.read_text("utf-8")
     files = [(m.group(1), m.group(2)) for m in _ASSET_TAG.finditer(html)]
     try:
         sig = tuple((f, (config.STATIC_DIR / f).stat().st_mtime) for f, _ in files) + (html_path.stat().st_mtime,)
@@ -31,8 +31,8 @@ def _bundle_state():
         sig = None
     if sig and sig == _bundle["sig"]:
         return _bundle
-    css = "\n".join(f"/* {f} */\n" + (config.STATIC_DIR / f).read_text() for f, kind in files if kind == "css").encode()
-    js = "\n;\n".join(f"/* {f} */\n" + (config.STATIC_DIR / f).read_text() for f, kind in files if kind == "js").encode()
+    css = "\n".join(f"/* {f} */\n" + (config.STATIC_DIR / f).read_text("utf-8") for f, kind in files if kind == "css").encode()
+    js = "\n;\n".join(f"/* {f} */\n" + (config.STATIC_DIR / f).read_text("utf-8") for f, kind in files if kind == "js").encode()
     h = hashlib.sha1(css + js, usedforsecurity=False).hexdigest()[:12]
     first = True
 

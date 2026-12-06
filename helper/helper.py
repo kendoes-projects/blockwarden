@@ -111,7 +111,7 @@ _events_lock = threading.Lock()
 
 def load_events():
     try:
-        with open(EVENTS_FILE) as f:
+        with open(EVENTS_FILE, encoding="utf-8") as f:
             data = json.load(f)
         if isinstance(data, list):
             _events.extend(e for e in data[-300:] if isinstance(e, dict))
@@ -122,7 +122,7 @@ def load_events():
 def _save_events():
     try:
         tmp = EVENTS_FILE + ".tmp"
-        with open(tmp, "w") as f:
+        with open(tmp, "w", encoding="utf-8") as f:
             json.dump(_events[-300:], f)
         os.replace(tmp, EVENTS_FILE)
         os.chmod(EVENTS_FILE, 0o644)
@@ -755,7 +755,7 @@ def host_memory():
                 ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(st))
                 _HOST_MEMORY = int(st.ullTotalPhys)
             else:
-                with open("/proc/meminfo") as f:
+                with open("/proc/meminfo", encoding="utf-8") as f:
                     for line in f:
                         if line.startswith("MemTotal:"):
                             _HOST_MEMORY = int(line.split()[1]) * 1024
@@ -785,11 +785,11 @@ def process_usage(proc):
             ctypes.windll.kernel32.GetProcessTimes(handle, *(ctypes.byref(t) for t in times))
             ticks = sum((t.dwHighDateTime << 32) | t.dwLowDateTime for t in times[2:])
             return int(c.WorkingSetSize), ticks / 1e7
-        with open(f"/proc/{proc.pid}/stat") as f:
+        with open(f"/proc/{proc.pid}/stat", encoding="utf-8") as f:
             fields = f.read().rsplit(")", 1)[1].split()
         cpu = (int(fields[11]) + int(fields[12])) / os.sysconf("SC_CLK_TCK")
         rss = 0
-        with open(f"/proc/{proc.pid}/status") as f:
+        with open(f"/proc/{proc.pid}/status", encoding="utf-8") as f:
             for line in f:
                 if line.startswith("VmRSS:"):
                     rss = int(line.split()[1]) * 1024
@@ -833,7 +833,7 @@ def java_ok(path):
 def launch_command(folder):
     """Read and check <folder>/blockwarden-launch.json. Returns (argv, memory bytes) or raises ValueError."""
     try:
-        with open(os.path.join(folder, "blockwarden-launch.json")) as f:
+        with open(os.path.join(folder, "blockwarden-launch.json"), encoding="utf-8") as f:
             spec = json.load(f)
     except (OSError, ValueError):
         raise ValueError("blockwarden-launch.json is missing or unreadable.") from None
@@ -1018,7 +1018,7 @@ class ProcessRegistry:
 
     def load(self):
         try:
-            with open(self.path) as f:
+            with open(self.path, encoding="utf-8") as f:
                 data = json.load(f)
             self.data = {k: v for k, v in data.items() if SLUG_OK.fullmatch(k) and isinstance(v, dict)}
         except (OSError, ValueError, AttributeError):
@@ -1027,7 +1027,7 @@ class ProcessRegistry:
     def save(self):
         os.makedirs(os.path.dirname(self.path), exist_ok=True)
         tmp = self.path + ".tmp"
-        with open(tmp, "w") as f:
+        with open(tmp, "w", encoding="utf-8") as f:
             json.dump(self.data, f, indent=1)
         os.replace(tmp, self.path)
 

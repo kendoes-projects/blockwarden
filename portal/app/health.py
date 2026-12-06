@@ -26,7 +26,7 @@ WARN, CRIT = 75, 90       # percent full
 # ---------- storage ----------
 def _num(path):
     try:
-        return int(path.read_text().strip())
+        return int(path.read_text("utf-8").strip())
     except (OSError, ValueError):
         return None
 
@@ -36,7 +36,7 @@ def _btrfs(fsid):
     base = config.SYSFS_BTRFS / fsid
     if not fsid or not base.is_dir():
         return None
-    out = {"fsid": fsid, "label": (base / "label").read_text().strip() if (base / "label").exists() else ""}
+    out = {"fsid": fsid, "label": (base / "label").read_text("utf-8").strip() if (base / "label").exists() else ""}
     devices = []
     for d in sorted((base / "devices").glob("*")) if (base / "devices").is_dir() else []:
         size = _num(d / "size")
@@ -89,7 +89,7 @@ def _all_btrfs():
 def _writable(folder):
     try:
         p = folder / ".blockwarden-write-test"
-        p.write_text(str(time.time()))
+        p.write_text(str(time.time()), "utf-8")
         p.unlink()
         return True
     except OSError as exc:
@@ -211,7 +211,7 @@ def backup_summary():
 def _beat(clean=False):
     try:
         tmp = HEARTBEAT.with_suffix(".tmp")
-        tmp.write_text(json.dumps({"t": time.time(), "clean": clean, "started": state["portal_started"]}))
+        tmp.write_text(json.dumps({"t": time.time(), "clean": clean, "started": state["portal_started"]}), "utf-8")
         tmp.replace(HEARTBEAT)
     except OSError:
         pass
@@ -219,7 +219,7 @@ def _beat(clean=False):
 
 def _read_beat():
     try:
-        return json.loads(HEARTBEAT.read_text())
+        return json.loads(HEARTBEAT.read_text("utf-8"))
     except (OSError, ValueError):
         return None
 

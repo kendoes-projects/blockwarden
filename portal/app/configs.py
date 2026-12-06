@@ -668,10 +668,10 @@ def _hist_dir(rel):
 def _save_history(rel, text, actor):
     d = _hist_dir(rel)
     d.mkdir(parents=True, exist_ok=True)
-    (d / "path.txt").write_text(rel)
+    (d / "path.txt").write_text(rel, "utf-8")
     stamp = f"{time.time():.3f}"
     (d / f"{stamp}.bak").write_text(text, "utf-8", "surrogateescape")
-    (d / f"{stamp}.who").write_text(str(actor)[:64])
+    (d / f"{stamp}.who").write_text(str(actor)[:64], "utf-8")
     versions = sorted(d.glob("*.bak"))
     for old in versions[:-KEEP_VERSIONS]:
         old.unlink(missing_ok=True)
@@ -684,7 +684,7 @@ def history(rel):
     for p in sorted(d.glob("*.bak"), reverse=True) if d.is_dir() else []:
         who = p.with_suffix(".who")
         out.append({"id": p.stem, "at": float(p.stem), "size": p.stat().st_size,
-                    "by": who.read_text().strip() if who.exists() else ""})
+                    "by": who.read_text("utf-8").strip() if who.exists() else ""})
     return out
 
 

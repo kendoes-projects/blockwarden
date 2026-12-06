@@ -23,6 +23,8 @@ jobs:
         run: ruff check .
       - name: Tests
         run: pytest
+        env:
+          PYTHONWARNDEFAULTENCODING: "1"
 
   javascript:
     runs-on: ubuntu-latest

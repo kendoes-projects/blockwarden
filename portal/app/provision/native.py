@@ -58,7 +58,7 @@ def _args_from_run_script(folder: Path):
     script = folder / ("run.bat" if os.name == "nt" else "run.sh")
     if not script.is_file():
         return None
-    for line in script.read_text(errors="replace").splitlines():
+    for line in script.read_text("utf-8", "replace").splitlines():
         line = line.strip()
         if not re.match(r'^"?java"?\s', line) and not re.match(r'^"?%?JAVA', line):
             continue
@@ -137,7 +137,7 @@ def write_properties(folder: Path, values: dict):
     path = folder / "server.properties"
     lines, seen = [], set()
     if path.exists():
-        for line in path.read_text(errors="replace").splitlines():
+        for line in path.read_text("utf-8", "replace").splitlines():
             key = line.split("=", 1)[0].strip() if "=" in line and not line.lstrip().startswith("#") else None
             if key in values:
                 lines.append(f"{key}={values[key]}")
@@ -147,26 +147,26 @@ def write_properties(folder: Path, values: dict):
     else:
         lines.append("#Minecraft server properties (set up by Blockwarden)")
     lines += [f"{k}={v}" for k, v in values.items() if k not in seen]
-    path.write_text("\n".join(lines) + "\n")
+    path.write_text("\n".join(lines) + "\n", "utf-8")
 
 
 def write_eula(folder: Path, who):
     (folder / "eula.txt").write_text(
         "#By changing the setting below to TRUE you are indicating your agreement to Mojang's EULA "
         "(https://aka.ms/MinecraftEULA).\n"
-        f"#Accepted in Blockwarden by {who}.\neula=true\n")
+        f"#Accepted in Blockwarden by {who}.\neula=true\n", "utf-8")
 
 
 def write_launch(folder: Path, java: Path, args, memory_mb):
-    (folder / "blockwarden-launch.json").write_text(json.dumps({"java": str(java), "args": args, "memory_mb": memory_mb}, indent=1))
+    (folder / "blockwarden-launch.json").write_text(json.dumps({"java": str(java), "args": args, "memory_mb": memory_mb}, indent=1), "utf-8")
     # for systemd (blockwarden-mc@.service runs this) and for anyone starting it by hand
     sh = folder / "blockwarden-start.sh"
     sh.write_text("#!/bin/sh\n# Written by Blockwarden. Starts this server the same way Blockwarden does.\ncd \"$(dirname \"$0\")\"\n"
-                  f"exec {shlex.quote(str(java))} {' '.join(shlex.quote(a) for a in args)}\n")
+                  f"exec {shlex.quote(str(java))} {' '.join(shlex.quote(a) for a in args)}\n", "utf-8")
     sh.chmod(0o755)
     bat = folder / "start.bat"
     bat.write_text("@echo off\r\nREM Written by Blockwarden. Use it only while Blockwarden isn't running this server.\r\n"
-                   f'cd /d "%~dp0"\r\n"{java}" {" ".join(args)}\r\npause\r\n')
+                   f'cd /d "%~dp0"\r\n"{java}" {" ".join(args)}\r\npause\r\n', "utf-8")
 
 
 def new_rcon_password():
