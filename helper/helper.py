@@ -1,29 +1,41 @@
-"""Blockwarden helper: the only part that can start and stop the Minecraft server.
+"""Blockwarden helper: the only part that can start, stop and create Minecraft servers.
 
-It controls exactly ONE server, chosen at start-up, through one of two backends:
+It runs servers through one of three backends, chosen at start-up:
 
-    CONTROL=docker   (default) one container, by name, through the Docker socket.
-                     Works with the itzg/minecraft-server image or any other image.
-    CONTROL=systemd  one systemd service on a plain Linux machine (systemctl / journalctl).
+    CONTROL=docker   containers, through the Docker socket. It can control the container named in
+                     MC_CONTAINER (any image) and the containers it created itself, which always
+                     use the itzg/minecraft-server image, the servers folder and an allowed port.
+    CONTROL=systemd  systemd services on plain Linux: the one named in MC_SERVICE, and one
+                     blockwarden-mc@<name> service per server it was asked to set up.
+    CONTROL=process  the helper runs Java itself (Windows, or Linux without systemd), with a real
+                     console. Servers live in SERVERS_ROOT; the Java it may run and the arguments it
+                     may pass are checked against a fixed list.
 
-and offers only these requests:
+Requests (every one needs the shared secret in X-Agent-Token):
 
-    GET  /status    state, uptime, addresses, CPU and memory
-    GET  /logs      last N lines of the server's output (fallback; Blockwarden reads logs/latest.log)
-    GET  /events    recent start/stop events of the watched containers or service
-    POST /start, /stop, /restart
-    POST /console   one of a fixed list of read-only spark commands, typed into the server console.
-                    itzg image only (needs CREATE_CONSOLE_IN_PIPE=true); everything else gets 409.
+    GET  /info                      what this helper can do (backend, ports, Java versions)
+    GET  /targets                   the servers it can control
+    GET  /events                    recent start/stop events of those servers
+    GET  /t/<name>/status           state, uptime, addresses, CPU and memory
+    GET  /t/<name>/logs?tail=N      last N lines of the server's output
+    POST /t/<name>/start|stop|restart
+    POST /t/<name>/console          one of a fixed list of read-only spark commands
+    POST /create                    set up a new server (a container, a service or a process)
+    POST /t/<name>/recreate         the same settings form as /create, for an existing server
+    POST /t/<name>/remove           stop and forget a server Blockwarden created. Files are never deleted.
 
-Every request must carry the shared secret in the X-Agent-Token header. It listens on a private Unix
-socket shared only with the web app (AGENT_SOCKET), so it needs no network port. LISTEN_PORT is a fallback.
-Standard library only, so it stays small and easy to audit.
+The old single-server requests (/status, /logs, /start ...) still work and mean MC_CONTAINER/MC_SERVICE.
+
+It listens on a private Unix socket shared only with the web app (AGENT_SOCKET), or on 127.0.0.1
+where Unix sockets aren't available (Windows). Standard library only, so it stays small enough to audit.
 """
 import hmac
 import http.client
 import json
 import os
 import re
+import shutil
+import signal
 import socket
 import socketserver
 import subprocess
@@ -32,8 +44,10 @@ import threading
 import time
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
+IS_WINDOWS = os.name == "nt"
 CONTROL = os.environ.get("CONTROL", "docker").strip().lower()
 TARGET = (os.environ.get("MC_CONTAINER") or os.environ.get("MC_SERVICE") or "").strip()
 TOKEN = os.environ.get("AGENT_TOKEN", "").strip()
@@ -43,20 +57,53 @@ HOST = os.environ.get("LISTEN_HOST", "127.0.0.1")              # only used witho
 SOCKET_PATH = os.environ.get("AGENT_SOCKET", "").strip()      # e.g. /run/blockwarden/agent.sock
 SOCKET_OWNER = os.environ.get("SOCKET_OWNER", "").strip()     # "uid:gid" of the web app, e.g. 1000:1000
 EVENTS_FILE = os.environ.get("EVENTS_FILE", "/run/blockwarden/events.json")
+
+# ---- creating servers ----
+SERVERS_ROOT = os.environ.get("SERVERS_ROOT", "").strip()            # systemd/process: where server folders live
+SERVERS_HOST_DIR = os.environ.get("SERVERS_HOST_DIR", "").strip()    # docker: that folder's path on the host
+MC_IMAGE = os.environ.get("MC_IMAGE", "itzg/minecraft-server").strip()
+MC_NETWORK = os.environ.get("MC_NETWORK", "").strip()                # docker: network new servers join
+PORT_RANGE = os.environ.get("PORT_RANGE", "25565-25664").strip()     # game ports new servers may use
+MC_UID, MC_GID = (SOCKET_OWNER.split(":") + ["1000"])[:2] if re.fullmatch(r"\d+:\d+", SOCKET_OWNER) else ("1000", "1000")
+MAX_MEMORY_MB = int(os.environ.get("MAX_MEMORY_MB", "32768") or 32768)
+JAVA_ALLOWED = [p for p in os.environ.get("JAVA_ALLOWED", "").split(os.pathsep) if p.strip()]
+
 NAME_OK = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.@-]{0,127}")
-WATCHED = [n for n in (TARGET, os.environ.get("PORTAL_CONTAINER", "").strip(),
-                       os.environ.get("HELPER_CONTAINER", "").strip()) if n and NAME_OK.fullmatch(n)]
+SLUG_OK = re.compile(r"[a-z0-9][a-z0-9-]{0,31}")
+MANAGED_PREFIX = "bw-mc-"
+LABEL = "io.blockwarden.managed"
+JAVA_TAGS = (8, 11, 17, 21, 25)
+WATCHED_EXTRA = [n for n in (os.environ.get("PORTAL_CONTAINER", "").strip(), os.environ.get("HELPER_CONTAINER", "").strip())
+                 if n and NAME_OK.fullmatch(n)]
+WATCHED = [n for n in (TARGET, *WATCHED_EXTRA) if n and NAME_OK.fullmatch(n)]
 # The only console commands allowed: spark's read-only reports and a time-limited profile.
 CONSOLE_ALLOWED = re.compile(r"spark (tps|health|ping|ping --player [A-Za-z0-9_]{1,16}|profiler start --timeout [0-9]{2,3})")
 INTERESTING = {"start", "die", "stop", "kill", "oom", "restart", "destroy", "create", "pause", "unpause"}
+
+# Settings a new itzg container may be given. Anything else in a create request is refused.
+DOCKER_ENV_ALLOWED = {
+    "TYPE", "VERSION", "FORGE_VERSION", "NEOFORGE_VERSION", "FABRIC_LOADER_VERSION", "QUILT_LOADER_VERSION",
+    "PAPER_BUILD", "PURPUR_BUILD", "MODRINTH_MODPACK", "MODRINTH_VERSION", "MODRINTH_LOADER", "MODRINTH_PROJECTS",
+    "MODRINTH_DOWNLOAD_DEPENDENCIES", "MODRINTH_ALLOWED_VERSION_TYPE", "CF_API_KEY", "CF_SLUG", "CF_FILE_ID",
+    "CF_PAGE_URL", "RCON_PASSWORD", "MOTD", "DIFFICULTY", "MODE", "MAX_PLAYERS", "ONLINE_MODE", "SEED", "LEVEL_TYPE",
+    "PVP", "ALLOW_FLIGHT", "VIEW_DISTANCE", "SIMULATION_DISTANCE", "SPAWN_PROTECTION", "ENABLE_WHITELIST", "TZ",
+    "HARDCORE", "LEVEL", "SKIP_SERVER_PROPERTIES",
+}
+ENV_VALUE_OK = re.compile(r"[^\x00-\x1f\x7f]{0,4000}")
 
 
 def fail(msg):
     sys.exit(f"blockwarden-helper: {msg}")
 
 
+def port_range():
+    m = re.fullmatch(r"(\d{2,5})-(\d{2,5})", PORT_RANGE)
+    lo, hi = (int(m[1]), int(m[2])) if m else (25565, 25664)
+    return max(1024, lo), min(65535, hi)
+
+
 # =====================================================================
-# Recent events (both backends): what started and stopped, and how
+# Recent events (every backend): what started and stopped, and how
 # =====================================================================
 _events = []
 _events_lock = threading.Lock()
@@ -100,8 +147,21 @@ def recent_events():
         return list(_events[-300:])
 
 
+def run(args, timeout=30):
+    """Run a fixed command (never through a shell). Returns (exit code, output)."""
+    try:
+        p = subprocess.run(args, capture_output=True, text=True, timeout=timeout, check=False)
+        return p.returncode, (p.stdout or "") + (p.stderr or "")
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return 1, str(exc)
+
+
+def ok(action, changed=True):
+    return 200, {"ok": True, "action": action, "changed": changed, "at": time.time()}
+
+
 # =====================================================================
-# Docker backend
+# Docker
 # =====================================================================
 class UnixHTTPConnection(http.client.HTTPConnection):
     def __init__(self, timeout=30):
@@ -147,6 +207,7 @@ def demux(data):
 
 
 class DockerBackend:
+    """One container."""
     kind = "docker"
 
     def __init__(self, name):
@@ -234,7 +295,7 @@ class DockerBackend:
         path = self.path(f"/{action}") + ("" if action == "start" else f"?t={t}")
         code, body = docker("POST", path, timeout=t + 30)
         if code in (204, 304):
-            return 200, {"ok": True, "action": action, "changed": code == 204, "at": time.time()}
+            return ok(action, code == 204)
         return 502, {"detail": body.get("message", f"Docker returned {code}")}
 
     def console(self, command):
@@ -262,9 +323,177 @@ class DockerBackend:
             return 409, {"detail": text[:300] or f"exit {exit_code}", "needs_pipe": exit_code in (1, 126, 127)}
         return 200, {"ok": True, "output": text[:300]}
 
+
+def java_for_tag(java):
+    try:
+        java = int(java)
+    except (TypeError, ValueError):
+        return None
+    return java if java in JAVA_TAGS else None
+
+
+class DockerManager:
+    """The legacy container (MC_CONTAINER, any image) plus containers this helper created."""
+    kind = "docker"
+
+    def __init__(self):
+        self._backends = {}
+
+    def can_create(self):
+        return bool(SERVERS_HOST_DIR and os.path.isabs(SERVERS_HOST_DIR) and MC_NETWORK)
+
+    def info(self):
+        lo, hi = port_range()
+        return {"control": "docker", "can_create": self.can_create(), "port_range": [lo, hi],
+                "java": list(JAVA_TAGS), "image": MC_IMAGE, "max_memory_mb": MAX_MEMORY_MB, "legacy": TARGET or None,
+                "why_not": None if self.can_create() else "Set SERVERS_HOST_DIR and MC_NETWORK on the helper to create servers."}
+
+    def _managed(self):
+        filters = json.dumps({"label": [f"{LABEL}=true"]})
+        code, items = docker("GET", "/containers/json?all=1&filters=" + urllib.parse.quote(filters), timeout=15)
+        if code != 200 or not isinstance(items, list):
+            return []
+        out = []
+        for c in items:
+            name = ((c.get("Names") or ["/"])[0] or "/").lstrip("/")
+            if name.startswith(MANAGED_PREFIX) and (c.get("Labels") or {}).get(LABEL) == "true":
+                out.append(name)
+        return out
+
+    def targets(self):
+        names = ([TARGET] if TARGET else []) + self._managed()
+        return [{"name": n, "control": "docker", "managed": n != TARGET} for n in dict.fromkeys(names)]
+
+    def is_managed(self, name):
+        if not name.startswith(MANAGED_PREFIX):
+            return False
+        code, info = docker("GET", f"/containers/{name}/json", timeout=10)
+        return code == 200 and (info.get("Config", {}).get("Labels") or {}).get(LABEL) == "true"
+
+    def get(self, name):
+        if not name or not NAME_OK.fullmatch(name):
+            return None
+        if name != TARGET and not self.is_managed(name):
+            return None
+        if name not in self._backends:
+            self._backends[name] = DockerBackend(name)
+        return self._backends[name]
+
+    @staticmethod
+    def build_spec(spec):
+        """Check a create request and turn it into Docker's container settings. Raises ValueError."""
+        slug = spec.get("slug")
+        if not isinstance(slug, str) or not SLUG_OK.fullmatch(slug):
+            raise ValueError("Server names may use a-z, 0-9 and dashes (up to 32 characters).")
+        if spec.get("eula") is not True:
+            raise ValueError("Mojang's EULA has to be accepted first.")
+        java = java_for_tag(spec.get("java"))
+        if not java:
+            raise ValueError(f"Java version must be one of {', '.join(map(str, JAVA_TAGS))}.")
+        lo, hi = port_range()
+        try:
+            port, memory = int(spec.get("port")), int(spec.get("memory_mb"))
+        except (TypeError, ValueError):
+            raise ValueError("Port and memory must be numbers.") from None
+        if not lo <= port <= hi:
+            raise ValueError(f"The game port must be between {lo} and {hi}.")
+        if not 512 <= memory <= MAX_MEMORY_MB:
+            raise ValueError(f"Memory must be between 512 MB and {MAX_MEMORY_MB} MB.")
+        env = spec.get("env") or {}
+        if not isinstance(env, dict):
+            raise ValueError("env must be an object.")
+        bad = [k for k in env if k not in DOCKER_ENV_ALLOWED]
+        if bad:
+            raise ValueError(f"Not allowed: {', '.join(sorted(bad))[:200]}")
+        clean = {}
+        for k, v in env.items():
+            v = str(v)
+            if not ENV_VALUE_OK.fullmatch(v):
+                raise ValueError(f"{k} has characters that aren't allowed.")
+            clean[k] = v
+        fixed = {"EULA": "TRUE", "ENABLE_RCON": "true", "CREATE_CONSOLE_IN_PIPE": "true", "UID": MC_UID, "GID": MC_GID,
+                 "MEMORY": f"{memory}M"}
+        envlist = [f"{k}={v}" for k, v in {**clean, **fixed}.items()]
+        limit = (memory + max(512, memory // 4)) * 1024 * 1024    # heap plus room for Java itself
+        return slug, java, {
+            "Image": f"{MC_IMAGE}:java{java}",
+            "Env": envlist,
+            "Labels": {LABEL: "true", "io.blockwarden.server": slug},
+            "ExposedPorts": {"25565/tcp": {}},
+            "Tty": False, "OpenStdin": False,
+            "HostConfig": {
+                "Binds": [f"{SERVERS_HOST_DIR.rstrip('/')}/{slug}:/data"],
+                "PortBindings": {"25565/tcp": [{"HostPort": str(port)}]},
+                "RestartPolicy": {"Name": "unless-stopped"},
+                "Memory": limit,
+                "NetworkMode": MC_NETWORK,
+                "SecurityOpt": ["no-new-privileges:true"],
+                "Privileged": False,
+                "LogConfig": {"Type": "json-file", "Config": {"max-size": "20m", "max-file": "3"}},
+            },
+        }
+
+    def _pull(self, java):
+        code, data = docker("POST", f"/images/create?fromImage={urllib.parse.quote(MC_IMAGE)}&tag=java{java}", timeout=1800, raw=True)
+        if code != 200:
+            raise OSError(f"Couldn't download the Minecraft image (Docker returned {code}).")
+        for line in data.splitlines()[-5:]:
+            try:
+                msg = json.loads(line)
+            except ValueError:
+                continue
+            if msg.get("error"):
+                raise OSError(f"Couldn't download the Minecraft image: {msg['error'][:200]}")
+
+    def create(self, spec, replace=False):
+        if not self.can_create():
+            return 409, {"detail": self.info()["why_not"]}
+        try:
+            slug, java, config = self.build_spec(spec)
+        except ValueError as exc:
+            return 400, {"detail": str(exc)}
+        name = MANAGED_PREFIX + slug
+        code, _ = docker("GET", f"/containers/{name}/json", timeout=10)
+        if code == 200 and not replace:
+            return 409, {"detail": f"A server called {slug} already exists."}
+        code, _ = docker("GET", f"/networks/{urllib.parse.quote(MC_NETWORK)}", timeout=10)
+        if code != 200:
+            return 409, {"detail": f"The Docker network {MC_NETWORK} doesn't exist."}
+        try:
+            self._pull(java)
+        except OSError as exc:
+            return 502, {"detail": str(exc)}
+        if replace:
+            if not self.is_managed(name):
+                return 404, {"detail": "not found"}
+            docker("POST", f"/containers/{name}/stop?t=90", timeout=150)
+            docker("DELETE", f"/containers/{name}?force=true", timeout=60)
+        code, made = docker("POST", f"/containers/create?name={name}", timeout=60, body=config)
+        if code != 201:
+            return 502, {"detail": made.get("message", f"Docker returned {code}")[:300]}
+        self._backends.pop(name, None)
+        if spec.get("start", True):
+            code, body = docker("POST", f"/containers/{name}/start", timeout=60)
+            if code not in (204, 304):
+                return 502, {"detail": "The server was created but didn't start: " + body.get("message", str(code))[:250],
+                             "name": name}
+        record(name, "create")
+        return 200, {"ok": True, "name": name, "control": "docker"}
+
+    def remove(self, name):
+        if not self.is_managed(name):
+            return 403, {"detail": "Only servers Blockwarden created can be removed."}
+        docker("POST", f"/containers/{name}/stop?t=90", timeout=150)
+        code, body = docker("DELETE", f"/containers/{name}?force=true", timeout=60)
+        if code not in (204, 404):
+            return 502, {"detail": body.get("message", f"Docker returned {code}")}
+        self._backends.pop(name, None)
+        record(name, "destroy")
+        return 200, {"ok": True, "removed": name, "files_kept": True}
+
     def watch_events(self):
-        """Follow Docker's event stream for just the watched containers. Reconnects if Docker restarts."""
-        filters = json.dumps({"type": ["container"], "container": WATCHED})
+        """Follow Docker's container events; keep only watched and Blockwarden-made containers."""
+        filters = json.dumps({"type": ["container"]})
         while True:
             conn = None
             try:
@@ -282,7 +511,7 @@ class DockerBackend:
                     while b"\n" in buf:
                         line, buf = buf.split(b"\n", 1)
                         try:
-                            self._record(json.loads(line))
+                            self.record_event(json.loads(line))
                         except ValueError:
                             pass
             except (OSError, http.client.HTTPException):
@@ -296,11 +525,12 @@ class DockerBackend:
             time.sleep(5)
 
     @staticmethod
-    def _record(ev):
+    def record_event(ev):
         attrs = (ev.get("Actor") or {}).get("Attributes") or {}
         name = attrs.get("name", "")
         action = str(ev.get("Action") or ev.get("status") or "").split(":")[0]
-        if name not in WATCHED or action not in INTERESTING:
+        managed = attrs.get(LABEL) == "true" and name.startswith(MANAGED_PREFIX)
+        if (name not in WATCHED and not managed) or action not in INTERESTING:
             return
         code = int(attrs["exitCode"]) if re.fullmatch(r"-?\d{1,4}", str(attrs.get("exitCode", ""))) else None
         sig = attrs["signal"] if re.fullmatch(r"[A-Z0-9]{1,12}", str(attrs.get("signal", ""))) else None
@@ -308,25 +538,17 @@ class DockerBackend:
 
 
 # =====================================================================
-# systemd backend (plain Linux, no Docker)
+# systemd (plain Linux, no Docker)
 # =====================================================================
-def run(args, timeout=30):
-    """Run a fixed command (never through a shell). Returns (exit code, output)."""
-    try:
-        p = subprocess.run(args, capture_output=True, text=True, timeout=timeout, check=False)
-        return p.returncode, (p.stdout or "") + (p.stderr or "")
-    except (OSError, subprocess.TimeoutExpired) as exc:
-        return 1, str(exc)
-
-
 class SystemdBackend:
     kind = "systemd"
     PROPS = ("ActiveState", "SubState", "Result", "ExecMainStartTimestampMonotonic", "ExecMainExitTimestampMonotonic",
              "ActiveEnterTimestamp", "InactiveEnterTimestamp", "ExecMainStatus", "ExecMainCode", "MainPID",
-             "MemoryCurrent", "MemoryMax", "CPUUsageNSec", "CPUQuotaPerSecUSec", "NRestarts")
+             "MemoryCurrent", "MemoryMax", "CPUUsageNSec", "CPUQuotaPerSecUSec", "NRestarts", "LoadState")
 
     def __init__(self, unit):
         self.unit = unit if unit.endswith((".service", ".scope")) else unit + ".service"
+        self.name = self.unit
         self._prev = None
 
     def _show(self):
@@ -353,7 +575,7 @@ class SystemdBackend:
 
     def status(self):
         p = self._show()
-        if p is None or p.get("ActiveState") is None:
+        if p is None or p.get("ActiveState") is None or p.get("LoadState") == "not-found":
             return 404, {"detail": f"Service {self.unit} not found"}
         running = p.get("ActiveState") in ("active", "activating", "reloading")
         cpu_ns = self._int(p.get("CPUUsageNSec"))
@@ -387,36 +609,568 @@ class SystemdBackend:
     def action(self, action, t):
         code, out = run(["systemctl", action, self.unit], timeout=t + 30)
         if code == 0:
-            return 200, {"ok": True, "action": action, "changed": True, "at": time.time()}
+            return ok(action)
         return 502, {"detail": out.strip()[:300] or f"systemctl {action} failed"}
 
     def console(self, command):
         return 409, {"detail": "Console commands aren't available for systemd services.", "needs_pipe": True}
 
+
+TEMPLATE_UNIT = "blockwarden-mc@.service"
+
+
+def instance_unit(slug):
+    return f"blockwarden-mc@{slug}.service"
+
+
+class SystemdManager:
+    """The legacy service (MC_SERVICE) plus one blockwarden-mc@<name> instance per created server."""
+    kind = "systemd"
+
+    def __init__(self):
+        self._backends = {}
+
+    def can_create(self):
+        if not (SERVERS_ROOT and os.path.isdir(SERVERS_ROOT)):
+            return False
+        code, _ = run(["systemctl", "cat", TEMPLATE_UNIT], 10)
+        return code == 0
+
+    def info(self):
+        can = self.can_create()
+        return {"control": "systemd", "can_create": can, "port_range": list(port_range()), "java": list(JAVA_TAGS),
+                "servers_root": SERVERS_ROOT or None, "max_memory_mb": MAX_MEMORY_MB, "legacy": TARGET or None,
+                "why_not": None if can else "Run install/linux/install.sh again to set up the servers folder."}
+
+    def _instances(self):
+        code, out = run(["systemctl", "list-unit-files", "blockwarden-mc@*.service", "--no-legend", "--no-pager"], 10)
+        names = []
+        if code == 0:
+            for line in out.splitlines():
+                unit = line.split()[0] if line.split() else ""
+                m = re.fullmatch(r"blockwarden-mc@([a-z0-9][a-z0-9-]{0,31})\.service", unit)
+                if m:
+                    names.append(unit)
+        return names
+
+    def targets(self):
+        legacy = [SystemdBackend(TARGET).unit] if TARGET else []
+        return [{"name": n, "control": "systemd", "managed": n not in legacy} for n in dict.fromkeys(legacy + self._instances())]
+
+    def get(self, name):
+        if not name or not NAME_OK.fullmatch(name):
+            return None
+        legacy = SystemdBackend(TARGET).unit if TARGET else None
+        m = re.fullmatch(r"blockwarden-mc@([a-z0-9][a-z0-9-]{0,31})(\.service)?", name)
+        if name in (TARGET, legacy):
+            unit = legacy
+        elif m and SERVERS_ROOT and os.path.isdir(os.path.join(SERVERS_ROOT, m[1])):
+            unit = instance_unit(m[1])
+        else:
+            return None
+        if unit not in self._backends:
+            self._backends[unit] = SystemdBackend(unit)
+        return self._backends[unit]
+
+    def create(self, spec, replace=False):
+        if not self.can_create():
+            return 409, {"detail": self.info()["why_not"]}
+        slug = spec.get("slug")
+        if not isinstance(slug, str) or not SLUG_OK.fullmatch(slug):
+            return 400, {"detail": "Server names may use a-z, 0-9 and dashes (up to 32 characters)."}
+        folder = os.path.join(SERVERS_ROOT, slug)
+        if not os.path.isfile(os.path.join(folder, "blockwarden-start.sh")):
+            return 409, {"detail": "The server's files aren't ready yet (blockwarden-start.sh is missing)."}
+        unit = instance_unit(slug)
+        code, out = run(["systemctl", "enable", unit], 30)
+        if code != 0:
+            return 502, {"detail": out.strip()[:300] or "systemctl enable failed"}
+        if spec.get("start", True):
+            action = "restart" if replace else "start"
+            code, out = run(["systemctl", action, unit], 120)
+            if code != 0:
+                return 502, {"detail": "The server was set up but didn't start: " + out.strip()[:250], "name": unit}
+        record(unit, "create")
+        return 200, {"ok": True, "name": unit, "control": "systemd"}
+
+    def remove(self, name):
+        b = self.get(name)
+        if not b or not b.unit.startswith("blockwarden-mc@"):
+            return 403, {"detail": "Only servers Blockwarden created can be removed."}
+        code, out = run(["systemctl", "disable", "--now", b.unit], 150)
+        if code != 0:
+            return 502, {"detail": out.strip()[:300]}
+        self._backends.pop(b.unit, None)
+        record(b.unit, "destroy")
+        return 200, {"ok": True, "removed": b.unit, "files_kept": True}
+
     def watch_events(self):
         """systemd has no event stream we can read without extra libraries, so look every few seconds."""
-        last = None
+        last = {}
         while True:
-            p = self._show() or {}
-            state = p.get("ActiveState")
-            if last is not None and state != last:
-                if state == "active":
-                    record(self.unit, "start")
-                elif state in ("inactive", "failed"):
-                    res = p.get("Result")
-                    action = "oom" if res == "oom-kill" else "kill" if res == "signal" else "die"
-                    record(self.unit, action, exit_code=self._int(p.get("ExecMainStatus")))
-            last = state
+            for t in self.targets():
+                b = self.get(t["name"])
+                p = (b._show() if b else None) or {}
+                state, prev = p.get("ActiveState"), last.get(t["name"])
+                if prev is not None and state != prev:
+                    if state == "active":
+                        record(b.unit, "start")
+                    elif state in ("inactive", "failed"):
+                        res = p.get("Result")
+                        action = "oom" if res == "oom-kill" else "kill" if res == "signal" else "die"
+                        record(b.unit, action, exit_code=SystemdBackend._int(p.get("ExecMainStatus")))
+                last[t["name"]] = state
             time.sleep(5)
+
+
+# =====================================================================
+# Process: the helper runs Java itself (Windows, or Linux without systemd)
+# =====================================================================
+ARG_PATTERNS = (
+    re.compile(r"-Xm[sx]\d{1,6}[MmGg]"),
+    re.compile(r"-XX:[+-]?[A-Za-z0-9]{1,80}(=[A-Za-z0-9.%:_-]{1,80})?"),
+    re.compile(r"-D[A-Za-z0-9_.-]{1,80}=[A-Za-z0-9_.:/%+=-]{0,200}"),
+    re.compile(r"-{0,2}nogui"),
+    re.compile(r"--add-opens=[A-Za-z0-9_./=-]{1,200}"),
+)
+_HOST_MEMORY = None
+
+
+def host_memory():
+    global _HOST_MEMORY
+    if _HOST_MEMORY is None:
+        _HOST_MEMORY = 0
+        try:
+            if IS_WINDOWS:
+                import ctypes
+
+                class MemoryStatus(ctypes.Structure):
+                    _fields_ = [("dwLength", ctypes.c_ulong), ("dwMemoryLoad", ctypes.c_ulong),
+                                ("ullTotalPhys", ctypes.c_ulonglong), ("ullAvailPhys", ctypes.c_ulonglong),
+                                ("ullTotalPageFile", ctypes.c_ulonglong), ("ullAvailPageFile", ctypes.c_ulonglong),
+                                ("ullTotalVirtual", ctypes.c_ulonglong), ("ullAvailVirtual", ctypes.c_ulonglong),
+                                ("ullAvailExtendedVirtual", ctypes.c_ulonglong)]
+                st = MemoryStatus()
+                st.dwLength = ctypes.sizeof(MemoryStatus)
+                ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(st))
+                _HOST_MEMORY = int(st.ullTotalPhys)
+            else:
+                with open("/proc/meminfo") as f:
+                    for line in f:
+                        if line.startswith("MemTotal:"):
+                            _HOST_MEMORY = int(line.split()[1]) * 1024
+        except (OSError, ValueError, AttributeError):
+            pass
+    return _HOST_MEMORY
+
+
+def process_usage(proc):
+    """(resident memory in bytes, CPU seconds used) of a child process, or (None, None)."""
+    try:
+        if IS_WINDOWS:
+            import ctypes
+            from ctypes import wintypes
+
+            class Counters(ctypes.Structure):
+                _fields_ = [("cb", wintypes.DWORD), ("PageFaultCount", wintypes.DWORD),
+                            ("PeakWorkingSetSize", ctypes.c_size_t), ("WorkingSetSize", ctypes.c_size_t),
+                            ("QuotaPeakPagedPoolUsage", ctypes.c_size_t), ("QuotaPagedPoolUsage", ctypes.c_size_t),
+                            ("QuotaPeakNonPagedPoolUsage", ctypes.c_size_t), ("QuotaNonPagedPoolUsage", ctypes.c_size_t),
+                            ("PagefileUsage", ctypes.c_size_t), ("PeakPagefileUsage", ctypes.c_size_t)]
+            handle = int(proc._handle)
+            c = Counters()
+            c.cb = ctypes.sizeof(Counters)
+            ctypes.windll.kernel32.K32GetProcessMemoryInfo(handle, ctypes.byref(c), c.cb)
+            times = [wintypes.FILETIME() for _ in range(4)]
+            ctypes.windll.kernel32.GetProcessTimes(handle, *(ctypes.byref(t) for t in times))
+            ticks = sum((t.dwHighDateTime << 32) | t.dwLowDateTime for t in times[2:])
+            return int(c.WorkingSetSize), ticks / 1e7
+        with open(f"/proc/{proc.pid}/stat") as f:
+            fields = f.read().rsplit(")", 1)[1].split()
+        cpu = (int(fields[11]) + int(fields[12])) / os.sysconf("SC_CLK_TCK")
+        rss = 0
+        with open(f"/proc/{proc.pid}/status") as f:
+            for line in f:
+                if line.startswith("VmRSS:"):
+                    rss = int(line.split()[1]) * 1024
+        return rss, cpu
+    except (OSError, ValueError, AttributeError, IndexError):
+        return None, None
+
+
+def inside(base, rel):
+    """rel as a path inside base, or None if it would leave it."""
+    if not rel or os.path.isabs(rel) or ".." in Path(rel).parts or ":" in rel:
+        return None
+    full = (Path(base) / rel).resolve()
+    try:
+        full.relative_to(Path(base).resolve())
+    except ValueError:
+        return None
+    return full
+
+
+def java_ok(path):
+    """Java may run from the servers folder's own Java downloads, from JAVA_ALLOWED, or the system's java."""
+    try:
+        p = Path(path).resolve()
+    except (OSError, ValueError):
+        return False
+    if p.name.lower() not in ("java", "java.exe", "javaw.exe") or not p.is_file():
+        return False
+    roots = [Path(SERVERS_ROOT, ".blockwarden", "java")] if SERVERS_ROOT else []
+    roots += [Path(x) for x in JAVA_ALLOWED]
+    for r in roots:
+        try:
+            p.relative_to(r.resolve())
+            return True
+        except (OSError, ValueError):
+            continue
+    system = shutil.which("java")
+    return bool(system) and Path(system).resolve() == p
+
+
+def launch_command(folder):
+    """Read and check <folder>/blockwarden-launch.json. Returns (argv, memory bytes) or raises ValueError."""
+    try:
+        with open(os.path.join(folder, "blockwarden-launch.json")) as f:
+            spec = json.load(f)
+    except (OSError, ValueError):
+        raise ValueError("blockwarden-launch.json is missing or unreadable.") from None
+    java, args = spec.get("java"), spec.get("args")
+    if not isinstance(java, str) or not java_ok(java):
+        raise ValueError("That Java isn't one the helper may run.")
+    if not isinstance(args, list) or not 1 <= len(args) <= 60:
+        raise ValueError("Bad arguments.")
+    out, i, heap = [], 0, 0
+    while i < len(args):
+        a = args[i]
+        if not isinstance(a, str):
+            raise ValueError("Bad arguments.")
+        if a == "-jar" and i + 1 < len(args):
+            jar = inside(folder, args[i + 1])
+            if not jar or jar.suffix != ".jar" or not jar.is_file():
+                raise ValueError("The server jar must be a file inside the server folder.")
+            out += ["-jar", str(jar)]
+            i += 2
+            continue
+        if a.startswith("@"):
+            f = inside(folder, a[1:])
+            if not f or f.suffix != ".txt" or not f.is_file():
+                raise ValueError("Argument files must be .txt files inside the server folder.")
+            out.append("@" + str(f))
+        elif any(p.fullmatch(a) for p in ARG_PATTERNS):
+            out.append(a)
+            m = re.fullmatch(r"-Xmx(\d+)([MmGg])", a)
+            if m:
+                heap = int(m[1]) * (1024 ** 3 if m[2] in "Gg" else 1024 ** 2)
+        else:
+            raise ValueError(f"Argument not allowed: {a[:60]}")
+        i += 1
+    if "-jar" not in out and not any(x.startswith("@") for x in out):
+        raise ValueError("No server jar given.")
+    return [str(Path(java).resolve()), *out], heap
+
+
+class ProcessBackend:
+    """One server run as a child process of the helper."""
+    kind = "process"
+
+    def __init__(self, slug):
+        self.slug = slug
+        self.name = slug
+        self.folder = os.path.join(SERVERS_ROOT, slug)
+        self.proc = None
+        self.started_at = None
+        self.finished_at = None
+        self.exit_code = None
+        self.heap = 0
+        self.stopping = False
+        self.lock = threading.RLock()
+        self._prev = None
+        self.restarts = []
+
+    @property
+    def log_path(self):
+        return os.path.join(self.folder, "logs", "blockwarden-console.log")
+
+    def running(self):
+        return self.proc is not None and self.proc.poll() is None
+
+    def status(self):
+        if not os.path.isdir(self.folder):
+            return 404, {"detail": f"Server folder {self.slug} not found"}
+        running = self.running()
+        out = {"control": "process", "name": self.slug, "state": "running" if running else "exited" if self.exit_code is not None else "created",
+               "running": running, "restarting": False,
+               "started_at": time.strftime("%Y-%m-%dT%H:%M:%S%z", time.localtime(self.started_at)) if self.started_at else None,
+               "finished_at": time.strftime("%Y-%m-%dT%H:%M:%S%z", time.localtime(self.finished_at)) if self.finished_at else None,
+               "exit_code": self.exit_code, "oom_killed": False, "health": None, "ips": ["127.0.0.1"], "env_keys": [],
+               "console": True, "cpu_limit_cores": 0, "memory_limit_config": self.heap,
+               "cpu_percent": None, "memory_used": 0, "memory_limit": host_memory(), "host_cpus": os.cpu_count() or 1}
+        if running:
+            rss, cpu = process_usage(self.proc)
+            now = time.monotonic()
+            if cpu is not None and self._prev:
+                dt = now - self._prev[1]
+                if dt > 0:
+                    out["cpu_percent"] = round((cpu - self._prev[0]) / dt * 100, 2)
+            self._prev = (cpu, now) if cpu is not None else None
+            out["memory_used"] = rss or 0
+        return 200, out
+
+    def logs(self, tail):
+        try:
+            with open(self.log_path, "rb") as f:
+                f.seek(0, 2)
+                f.seek(max(0, f.tell() - 256 * 1024))
+                lines = f.read().decode("utf-8", "replace").splitlines()
+            return 200, {"text": "\n".join(lines[-tail:])}
+        except OSError:
+            return 200, {"text": ""}
+
+    def _start(self):
+        argv, self.heap = launch_command(self.folder)
+        os.makedirs(os.path.dirname(self.log_path), exist_ok=True)
+        try:
+            if os.path.getsize(self.log_path) > 5 * 1024 * 1024:
+                os.replace(self.log_path, self.log_path + ".1")
+        except OSError:
+            pass
+        log = open(self.log_path, "ab")  # noqa: SIM115 - handed to the child process, closed when it ends
+        flags = 0
+        if IS_WINDOWS:
+            flags = subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.CREATE_NO_WINDOW
+        self.proc = subprocess.Popen(argv, cwd=self.folder, stdin=subprocess.PIPE, stdout=log, stderr=subprocess.STDOUT,
+                                     creationflags=flags, close_fds=True)
+        log.close()
+        self.started_at, self.finished_at, self.exit_code, self.stopping = time.time(), None, None, False
+        record(self.slug, "start")
+
+    def _stop(self, t):
+        if not self.running():
+            return False
+        self.stopping = True
+        try:
+            self.proc.stdin.write(b"stop\n")
+            self.proc.stdin.flush()
+        except (OSError, ValueError):
+            pass
+        try:
+            self.proc.wait(timeout=t)
+        except subprocess.TimeoutExpired:
+            self.proc.terminate()
+            try:
+                self.proc.wait(timeout=15)
+            except subprocess.TimeoutExpired:
+                self.proc.kill()
+                self.proc.wait(timeout=15)
+        self._exited(stopped=True)
+        return True
+
+    def _exited(self, stopped=False):
+        if self.proc is None or self.finished_at:
+            return
+        self.exit_code = self.proc.returncode
+        self.finished_at = time.time()
+        record(self.slug, "stop" if stopped or self.stopping else "die", exit_code=self.exit_code)
+
+    def action(self, action, t):
+        with self.lock:
+            try:
+                PROCESS_REGISTRY.set_wanted(self.slug, action != "stop")
+                if action == "start":
+                    if self.running():
+                        return ok(action, False)
+                    self._start()
+                elif action == "stop":
+                    return ok(action, self._stop(t))
+                else:
+                    self._stop(t)
+                    self._start()
+            except ValueError as exc:
+                return 409, {"detail": str(exc)}
+            except OSError as exc:
+                return 502, {"detail": f"Couldn't start Java: {exc}"}
+            return ok(action)
+
+    def console(self, command):
+        if not self.running():
+            return 409, {"detail": "The server isn't running."}
+        try:
+            self.proc.stdin.write(command.encode() + b"\n")
+            self.proc.stdin.flush()
+        except (OSError, ValueError) as exc:
+            return 502, {"detail": f"Couldn't reach the console: {exc}"}
+        return 200, {"ok": True, "output": ""}
+
+
+class ProcessRegistry:
+    """The servers this helper runs, saved in <SERVERS_ROOT>/.blockwarden/helper-servers.json."""
+
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.data = {}
+
+    @property
+    def path(self):
+        return os.path.join(SERVERS_ROOT, ".blockwarden", "helper-servers.json")
+
+    def load(self):
+        try:
+            with open(self.path) as f:
+                data = json.load(f)
+            self.data = {k: v for k, v in data.items() if SLUG_OK.fullmatch(k) and isinstance(v, dict)}
+        except (OSError, ValueError, AttributeError):
+            self.data = {}
+
+    def save(self):
+        os.makedirs(os.path.dirname(self.path), exist_ok=True)
+        tmp = self.path + ".tmp"
+        with open(tmp, "w") as f:
+            json.dump(self.data, f, indent=1)
+        os.replace(tmp, self.path)
+
+    def add(self, slug):
+        with self.lock:
+            self.data.setdefault(slug, {"wanted": False})
+            self.save()
+
+    def drop(self, slug):
+        with self.lock:
+            self.data.pop(slug, None)
+            self.save()
+
+    def set_wanted(self, slug, wanted):
+        with self.lock:
+            if slug in self.data:
+                self.data[slug]["wanted"] = bool(wanted)
+                self.save()
+
+
+PROCESS_REGISTRY = ProcessRegistry()
+
+
+class ProcessManager:
+    kind = "process"
+
+    def __init__(self):
+        self._backends = {}
+
+    def can_create(self):
+        return bool(SERVERS_ROOT and os.path.isdir(SERVERS_ROOT))
+
+    def info(self):
+        can = self.can_create()
+        return {"control": "process", "can_create": can, "port_range": list(port_range()), "java": list(JAVA_TAGS),
+                "servers_root": SERVERS_ROOT or None, "max_memory_mb": MAX_MEMORY_MB, "legacy": None,
+                "os": "windows" if IS_WINDOWS else "linux",
+                "why_not": None if can else "Set SERVERS_ROOT on the helper to a folder for servers."}
+
+    def targets(self):
+        return [{"name": s, "control": "process", "managed": True} for s in sorted(PROCESS_REGISTRY.data)]
+
+    def get(self, name):
+        if not name or not SLUG_OK.fullmatch(name) or name not in PROCESS_REGISTRY.data:
+            return None
+        if name not in self._backends:
+            self._backends[name] = ProcessBackend(name)
+        return self._backends[name]
+
+    def create(self, spec, replace=False):
+        if not self.can_create():
+            return 409, {"detail": self.info()["why_not"]}
+        slug = spec.get("slug")
+        if not isinstance(slug, str) or not SLUG_OK.fullmatch(slug):
+            return 400, {"detail": "Server names may use a-z, 0-9 and dashes (up to 32 characters)."}
+        folder = os.path.join(SERVERS_ROOT, slug)
+        if not os.path.isdir(folder):
+            return 409, {"detail": "The server's folder doesn't exist yet."}
+        if slug in PROCESS_REGISTRY.data and not replace:
+            return 409, {"detail": f"A server called {slug} already exists."}
+        try:
+            launch_command(folder)
+        except ValueError as exc:
+            return 400, {"detail": str(exc)}
+        PROCESS_REGISTRY.add(slug)
+        record(slug, "create")
+        if spec.get("start", True):
+            b = self.get(slug)
+            action = "restart" if replace else "start"
+            code, body = b.action(action, 90)
+            if code != 200:
+                return code, {**body, "name": slug}
+        return 200, {"ok": True, "name": slug, "control": "process"}
+
+    def remove(self, name):
+        b = self.get(name)
+        if not b:
+            return 404, {"detail": "not found"}
+        with b.lock:
+            b._stop(90)
+        PROCESS_REGISTRY.drop(name)
+        self._backends.pop(name, None)
+        record(name, "destroy")
+        return 200, {"ok": True, "removed": name, "files_kept": True}
+
+    def watch_events(self):
+        """Notice crashes, and start again servers that should be running (at most 3 times in 10 minutes)."""
+        for slug, item in list(PROCESS_REGISTRY.data.items()):
+            if item.get("wanted"):
+                b = self.get(slug)
+                if b:
+                    b.action("start", 90)
+        while True:
+            time.sleep(3)
+            for slug in list(PROCESS_REGISTRY.data):
+                b = self._backends.get(slug)
+                if not b or b.proc is None or b.running() or b.finished_at:
+                    continue
+                with b.lock:
+                    if b.running() or b.finished_at:
+                        continue
+                    b._exited()
+                    if not PROCESS_REGISTRY.data.get(slug, {}).get("wanted") or b.stopping:
+                        continue
+                    now = time.time()
+                    b.restarts = [t for t in b.restarts if now - t < 600]
+                    if len(b.restarts) >= 3:
+                        record(slug, "restart-limit")
+                        PROCESS_REGISTRY.set_wanted(slug, False)
+                        continue
+                    b.restarts.append(now)
+                    time.sleep(5)
+                    try:
+                        b._start()
+                    except (OSError, ValueError):
+                        pass
+
+    def stop_all(self):
+        threads = []
+        for b in list(self._backends.values()):
+            if b.running():
+                th = threading.Thread(target=b._stop, args=(60,), daemon=True)
+                th.start()
+                threads.append(th)
+        for th in threads:
+            th.join(75)
 
 
 # =====================================================================
 # HTTP front: the requests the web app may make
 # =====================================================================
+def read_json(handler, limit=16384):
+    length = min(int(handler.headers.get("Content-Length") or 0), limit)
+    data = json.loads(handler.rfile.read(length) or b"{}")
+    if not isinstance(data, dict):
+        raise ValueError("expected an object")
+    return data
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "blockwarden-helper"
     sys_version = ""
-    backend = None
+    manager = None
 
     def address_string(self):  # Unix sockets have no client address
         return "web-app"
@@ -437,67 +1191,104 @@ class Handler(BaseHTTPRequestHandler):
             pass   # the web app stopped waiting; nothing to do
 
     def authorized(self):
-        return hmac.compare_digest(self.headers.get("X-Agent-Token", "").encode(), TOKEN.encode())
+        return bool(TOKEN) and hmac.compare_digest(self.headers.get("X-Agent-Token", "").encode(), TOKEN.encode())
+
+    def split(self):
+        """'/t/<name>/<what>' -> (name, what); '/<what>' -> (legacy target, what)."""
+        url = urlparse(self.path)
+        parts = [urllib.parse.unquote(p) for p in url.path.strip("/").split("/")]
+        if len(parts) == 3 and parts[0] == "t":
+            return parts[1], parts[2], url
+        if len(parts) == 1:
+            return None, parts[0], url
+        return "", "", url
+
+    def backend(self, name):
+        if name is None:            # old single-server requests
+            name = TARGET
+        return self.manager.get(name) if name else None
 
     def do_GET(self):
         if not self.authorized():
             return self.reply(401, {"detail": "unauthorized"})
-        url = urlparse(self.path)
+        name, what, url = self.split()
         try:
-            if url.path == "/status":
-                return self.reply(*self.backend.status())
-            if url.path == "/events":
-                return self.reply(200, {"events": recent_events(), "watched": WATCHED, "now": int(time.time())})
-            if url.path == "/logs":
-                tail = max(1, min(2000, int(parse_qs(url.query).get("tail", ["200"])[0])))
-                return self.reply(*self.backend.logs(tail))
+            if name is None and what == "info":
+                return self.reply(200, self.manager.info())
+            if name is None and what == "targets":
+                return self.reply(200, {"targets": self.manager.targets()})
+            if name is None and what == "events":
+                return self.reply(200, {"events": recent_events(), "watched": WATCHED + [t["name"] for t in self.manager.targets()],
+                                        "now": int(time.time())})
+            if what not in ("status", "logs"):
+                return self.reply(404, {"detail": "not found"})
+            b = self.backend(name)
+            if b is None:
+                return self.reply(404, {"detail": "That server isn't one this helper controls."})
+            if what == "status":
+                return self.reply(*b.status())
+            tail = max(1, min(2000, int(parse_qs(url.query).get("tail", ["200"])[0])))
+            return self.reply(*b.logs(tail))
         except (OSError, ValueError) as exc:
-            return self.reply(502, {"detail": f"{self.backend.kind} unavailable: {exc}"})
-        self.reply(404, {"detail": "not found"})
+            return self.reply(502, {"detail": f"{self.manager.kind} unavailable: {exc}"})
 
     def do_POST(self):
         if not self.authorized():
             return self.reply(401, {"detail": "unauthorized"})
-        url = urlparse(self.path)
-        action = url.path.strip("/")
+        name, what, url = self.split()
         try:
-            if action == "console":
-                length = min(int(self.headers.get("Content-Length") or 0), 512)
-                command = json.loads(self.rfile.read(length) or b"{}").get("command")
+            if name is None and what == "create":
+                return self.reply(*self.manager.create(read_json(self)))
+            if what == "recreate" and name:
+                spec = read_json(self)
+                slug = spec.get("slug") if isinstance(spec.get("slug"), str) else ""
+                if name not in (MANAGED_PREFIX + slug, instance_unit(slug), slug) or not SLUG_OK.fullmatch(slug):
+                    return self.reply(400, {"detail": "The server name and slug don't match."})
+                if self.backend(name) is None or (CONTROL != "process" and name == TARGET):
+                    return self.reply(403, {"detail": "Only servers Blockwarden created can be changed this way."})
+                return self.reply(*self.manager.create(spec, replace=True))
+            if what == "remove" and name:
+                return self.reply(*self.manager.remove(name))
+            b = self.backend(name)
+            if b is None:
+                return self.reply(404, {"detail": "That server isn't one this helper controls."})
+            if what == "console":
+                command = read_json(self, 512).get("command")
                 if not isinstance(command, str) or not CONSOLE_ALLOWED.fullmatch(command):
                     return self.reply(403, {"detail": "command not allowed"})
-                return self.reply(*self.backend.console(command))
-            if action not in ("start", "stop", "restart"):
+                return self.reply(*b.console(command))
+            if what not in ("start", "stop", "restart"):
                 return self.reply(404, {"detail": "not found"})
             try:
                 t = max(5, min(600, int(parse_qs(url.query).get("t", ["90"])[0])))
             except ValueError:
                 t = 90
-            return self.reply(*self.backend.action(action, t))
+            return self.reply(*b.action(what, t))
         except (ValueError, AttributeError):
             return self.reply(400, {"detail": "bad request"})
         except OSError as exc:
-            return self.reply(502, {"detail": f"{self.backend.kind} unavailable: {exc}"})
+            return self.reply(502, {"detail": f"{self.manager.kind} unavailable: {exc}"})
 
     do_PUT = do_DELETE = do_PATCH = lambda self: self.reply(405, {"detail": "method not allowed"})
 
 
-class UnixHTTPServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
-    daemon_threads = True
+if hasattr(socketserver, "UnixStreamServer"):
+    class UnixHTTPServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
+        daemon_threads = True
 
-    def get_request(self):
-        req, _ = super().get_request()
-        return req, ("web-app", 0)
+        def get_request(self):
+            req, _ = super().get_request()
+            return req, ("web-app", 0)
 
 
-def serve_unix(path, backend):
+def serve_unix(path, label):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     if os.path.exists(path):
         os.unlink(path)
     srv = UnixHTTPServer(path, Handler)
     # Only the web app's user may connect. Set permissions FIRST, while root still owns the file
     # (with --cap-drop ALL, root can't chmod a file it has already given away), then hand it over.
-    uid, gid = (map(int, SOCKET_OWNER.split(":")) if re.fullmatch(r"\d+:\d+", SOCKET_OWNER) else (0, 0))
+    uid, gid = (map(int, SOCKET_OWNER.split(":")) if re.fullmatch(r"\d+:\d+", SOCKET_OWNER) else (os.getuid(), os.getgid()))
     try:
         os.chmod(path, 0o660)
     except OSError as exc:
@@ -512,29 +1303,53 @@ def serve_unix(path, backend):
             os.chmod(path, 0o666)  # noqa: S103 - fallback when ownership cannot be set; requests still need the secret
         except OSError:
             pass
-    print(f"blockwarden-helper: {backend.kind} '{TARGET}' on unix socket {path} (owner {uid}:{gid})", flush=True)
-    srv.serve_forever()
+    print(f"blockwarden-helper: {label} on unix socket {path} (owner {uid}:{gid})", flush=True)
+    return srv
+
+
+def make_manager():
+    if CONTROL == "docker":
+        return DockerManager()
+    if CONTROL == "systemd":
+        return SystemdManager()
+    if CONTROL == "process":
+        PROCESS_REGISTRY.load()
+        return ProcessManager()
+    fail(f"CONTROL must be docker, systemd or process, not {CONTROL!r}")
+    return None
 
 
 def main():
-    if not TARGET or not NAME_OK.fullmatch(TARGET):
-        fail("MC_CONTAINER (or MC_SERVICE) is missing or invalid")
+    if TARGET and not NAME_OK.fullmatch(TARGET):
+        fail("MC_CONTAINER (or MC_SERVICE) is invalid")
     if len(TOKEN) < 32:
         fail("AGENT_TOKEN must be at least 32 characters")
-    if CONTROL == "docker":
-        backend = DockerBackend(TARGET)
-    elif CONTROL == "systemd":
-        backend = SystemdBackend(TARGET)
-    else:
-        fail(f"CONTROL must be docker or systemd, not {CONTROL!r}")
-    Handler.backend = backend
+    manager = make_manager()
+    if not TARGET and not manager.can_create():
+        fail("Nothing to control: set MC_CONTAINER/MC_SERVICE, or set up a servers folder (see docs/configuration.md)")
+    Handler.manager = manager
     load_events()
-    threading.Thread(target=backend.watch_events, daemon=True, name="events").start()
-    if SOCKET_PATH:
-        serve_unix(SOCKET_PATH, backend)
+    threading.Thread(target=manager.watch_events, daemon=True, name="events").start()
+    label = f"{CONTROL}" + (f" '{TARGET}'" if TARGET else "") + (" + new servers" if manager.can_create() else "")
+    if SOCKET_PATH and hasattr(socketserver, "UnixStreamServer"):
+        srv = serve_unix(SOCKET_PATH, label)
     else:
-        print(f"blockwarden-helper: {backend.kind} '{TARGET}' on {HOST}:{PORT}", flush=True)
-        ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()
+        print(f"blockwarden-helper: {label} on {HOST}:{PORT}", flush=True)
+        srv = ThreadingHTTPServer((HOST, PORT), Handler)
+
+    def shut_down(*_):
+        # Servers the helper runs itself get a clean "stop" so the world is saved.
+        if isinstance(manager, ProcessManager):
+            manager.stop_all()
+        threading.Thread(target=srv.shutdown, daemon=True).start()
+
+    for sig in (signal.SIGTERM, signal.SIGINT, getattr(signal, "SIGBREAK", None)):
+        if sig is not None:
+            try:
+                signal.signal(sig, shut_down)
+            except (OSError, ValueError):
+                pass
+    srv.serve_forever()
 
 
 if __name__ == "__main__":
