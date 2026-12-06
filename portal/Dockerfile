@@ -9,4 +9,5 @@ COPY static ./static
 USER 1000:1000
 EXPOSE 8787
 HEALTHCHECK --interval=60s --timeout=5s CMD python -c "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8787/healthz',timeout=4)"
-CMD ["python", "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8787", "--no-server-header"]
+# app.hub signs people in and starts one copy of the panel (app.main) per Minecraft server
+CMD ["python", "-m", "uvicorn", "app.hub:app", "--host", "0.0.0.0", "--port", "8787", "--no-server-header"]

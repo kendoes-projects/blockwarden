@@ -26,6 +26,21 @@ in Blockwarden's database.
 | `LOG_LEVEL` | `INFO` | |
 | `MODRINTH_API` | `https://api.modrinth.com/v2` | |
 
+### Several servers
+
+Blockwarden's front process (`app.hub`) reads these. It starts one copy of the panel per server and
+gives each its own folder, database and backups; the settings above (`SERVER_NAME`, `DATA_DIR`,
+`MC_CONTAINER`…) then describe only an existing server that was set up before, which becomes the
+first one in the list.
+
+| Variable | Default | What it does |
+| --- | --- | --- |
+| `SERVERS_DIR` | `/servers` | Where servers added from the web page go, one sub-folder each |
+| `WORKER_LOG_LEVEL` | `warning` | Log level of each server's copy of the panel |
+
+A new server's settings and history are kept in `CONFIG_DIR/servers/<name>`, its backups in
+`BACKUP_DIR/<name>`. Item pictures are shared.
+
 ### Server type
 
 Detected from the server folder (see [Server types](server-types.md)). Pin them when detection is
@@ -46,7 +61,7 @@ The health page tells you what to type to fix things, so it needs the real names
 | `MC_CONTAINER` | `minecraft` (the systemd service name on plain Linux) |
 | `PORTAL_CONTAINER` | `blockwarden` |
 | `HELPER_CONTAINER` | `blockwarden-helper` |
-| `CONTROL` | `docker`, or `systemd` |
+| `CONTROL` | `docker`, `systemd` or `process` |
 
 ### Storage health (optional)
 
@@ -62,8 +77,15 @@ See [Storage health](storage.md).
 
 | Variable | Default | What it does |
 | --- | --- | --- |
-| `CONTROL` | `docker` | `docker` or `systemd` |
-| `MC_CONTAINER` / `MC_SERVICE` | | The one container or service it may control |
+| `CONTROL` | `docker` | `docker`, `systemd`, or `process` (the helper runs Java itself; Windows) |
+| `MC_CONTAINER` / `MC_SERVICE` | | An existing container or service it may control (optional) |
+| `SERVERS_HOST_DIR` | | Docker: the servers folder's full path on the host. Needed to create servers |
+| `MC_NETWORK` | | Docker: the network new servers join (Blockwarden must be on it). Needed to create servers |
+| `MC_IMAGE` | `itzg/minecraft-server` | Docker: the image new servers use (with a `javaN` tag) |
+| `SERVERS_ROOT` | | systemd and process: the servers folder. Needed to create servers |
+| `PORT_RANGE` | `25565-25664` | Game ports new servers may use |
+| `MAX_MEMORY_MB` | `32768` | The most memory one server may be given |
+| `JAVA_ALLOWED` | | process: extra Java folders it may run (separated by `:`, or `;` on Windows). It always allows the Java Blockwarden downloads and the system's own |
 | `AGENT_TOKEN` | | The shared secret; at least 32 characters |
 | `AGENT_SOCKET` | | Unix socket to listen on (recommended) |
 | `SOCKET_OWNER` | | `uid:gid` of the web app, which becomes the socket's owner |

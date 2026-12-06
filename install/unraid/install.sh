@@ -217,6 +217,16 @@ while true; do
   warn "Please enter a dedicated folder like /mnt/user/appdata/minecraft-backups (not a whole share; letters, numbers, spaces, - _ . only)."
 done
 info "Backups will go to: $BACKUP_DIR"
+DEF_SERVERS="$(clean_path "${SERVERS_DIR:-}")"; good_path "$DEF_SERVERS" || DEF_SERVERS="/mnt/user/appdata/minecraft-servers"
+while true; do
+  SERVERS_DIR="$(clean_path "$(ask "Folder for new servers you add from the web page (one sub-folder each)" "$DEF_SERVERS")")"
+  good_path "$SERVERS_DIR" && break
+  warn "Use a dedicated folder at least 4 levels deep, like /mnt/user/appdata/minecraft-servers."
+done
+PORT_RANGE="$(ask "Game ports new servers may use" "${PORT_RANGE:-25566-25600}")"
+[[ "$PORT_RANGE" =~ ^[0-9]{4,5}-[0-9]{4,5}$ ]] || die "Write the ports like 25566-25600."
+info "New servers go in: $SERVERS_DIR (ports $PORT_RANGE)"
+BW_NET="blockwarden"
 TRUST_PROXY="$(ask "Will friends reach it through a Cloudflare Tunnel? (cloudflare/none)" "${TRUST_PROXY:-none}")"
 [[ "$TRUST_PROXY" == "cloudflare" ]] || TRUST_PROXY="none"
 TZ_VALUE="${TZ:-$(cat /etc/timezone 2>/dev/null || readlink /etc/localtime 2>/dev/null | sed 's#.*/zoneinfo/##' || echo UTC)}"
@@ -236,14 +246,14 @@ if [[ -n "$DATA_POOL" && "$DATA_POOL" == "$BACKUP_POOL" ]]; then
   warn "Backups are on the same pool as the world. If that pool fails, both are gone."
   warn "Move them with:  bash $SRC/install/unraid/update.sh --backups /mnt/<other pool>/Backups/Minecraft"
 fi
-mkdir -p "$BACKUP_DIR"
-chown "$FILE_OWNER" "$CONFIG_DIR" "$BACKUP_DIR"
+mkdir -p "$BACKUP_DIR" "$SERVERS_DIR"
+chown "$FILE_OWNER" "$CONFIG_DIR" "$BACKUP_DIR" "$SERVERS_DIR"
 chmod 750 "$CONFIG_DIR"
 chown root:root "$RUN_DIR"; chmod 755 "$RUN_DIR"
 
 # Save answers for next time (values safely quoted, so spaces in paths are fine)
 {
-  for v in MC_CONTAINER SERVER_NAME PORTAL_PORT MC_VERSION LOADER_VERSION BACKUP_DIR TRUST_PROXY; do
+  for v in MC_CONTAINER SERVER_NAME PORTAL_PORT MC_VERSION LOADER_VERSION BACKUP_DIR TRUST_PROXY SERVERS_DIR PORT_RANGE; do
     printf '%s=%q\n' "$v" "${!v}"
   done
 } > "$ENV_FILE"
@@ -303,6 +313,7 @@ cat > "$TEMPLATE_DIR/my-$PORTAL.xml" <<EOF
   <Config Name="Web UI port" Target="8787" Default="8788" Mode="tcp" Description="Port you open in your browser. Never port-forward it; use a Cloudflare Tunnel for outside access." Type="Port" Display="always" Required="true" Mask="false">$PORTAL_PORT</Config>
   <Config Name="Minecraft server folder" Target="/data" Default="" Mode="rw" Description="The Minecraft server's folder. The only server files Blockwarden can touch." Type="Path" Display="always" Required="true" Mask="false">$(xml "$DATA_DIR")</Config>
   <Config Name="Portal settings" Target="/config" Default="" Mode="rw" Description="Users, settings and history database." Type="Path" Display="always" Required="true" Mask="false">$(xml "$CONFIG_DIR")</Config>
+  <Config Name="New servers" Target="/servers" Default="" Mode="rw" Description="Where servers added from the web page live (one sub-folder each)." Type="Path" Display="always" Required="true" Mask="false">$(xml "$SERVERS_DIR")</Config>
   <Config Name="World backups" Target="/backups" Default="" Mode="rw" Description="Where world backups are saved." Type="Path" Display="always" Required="true" Mask="false">$(xml "$BACKUP_DIR")</Config>
   <Config Name="Helper socket folder" Target="/run/blockwarden" Default="" Mode="rw" Description="Private link to $HELPER. Must match the helper's setting." Type="Path" Display="advanced" Required="true" Mask="false">$(xml "$RUN_DIR")</Config>
   <Config Name="Server name" Target="SERVER_NAME" Default="" Mode="" Description="Name shown in Blockwarden and Discord alerts." Type="Variable" Display="always" Required="false" Mask="false">$(xml "$SERVER_NAME")</Config>
@@ -350,7 +361,10 @@ cat > "$TEMPLATE_DIR/my-$HELPER.xml" <<EOF
   <DonateText/>
   <DonateLink/>
   <Requires/>
-  <Config Name="Minecraft container" Target="MC_CONTAINER" Default="" Mode="" Description="The ONLY container this helper may start, stop or restart." Type="Variable" Display="always" Required="true" Mask="false">$(xml "$MC_CONTAINER")</Config>
+  <Config Name="Minecraft container" Target="MC_CONTAINER" Default="" Mode="" Description="The existing container this helper may start, stop or restart (besides servers it creates itself)." Type="Variable" Display="always" Required="true" Mask="false">$(xml "$MC_CONTAINER")</Config>
+  <Config Name="New servers folder (host path)" Target="SERVERS_HOST_DIR" Default="" Mode="" Description="Folder new servers are created in. Must match Blockwarden's /servers path." Type="Variable" Display="advanced" Required="false" Mask="false">$(xml "$SERVERS_DIR")</Config>
+  <Config Name="Network for new servers" Target="MC_NETWORK" Default="blockwarden" Mode="" Description="Docker network new servers join (Blockwarden must be on it too)." Type="Variable" Display="advanced" Required="false" Mask="false">$(xml "$BW_NET")</Config>
+  <Config Name="Game ports for new servers" Target="PORT_RANGE" Default="25566-25600" Mode="" Description="Ports new servers may use." Type="Variable" Display="advanced" Required="false" Mask="false">$(xml "$PORT_RANGE")</Config>
   <Config Name="Docker socket" Target="/var/run/docker.sock" Default="/var/run/docker.sock" Mode="rw" Description="Needed to start/stop the Minecraft container." Type="Path" Display="advanced" Required="true" Mask="false">/var/run/docker.sock</Config>
   <Config Name="Helper socket folder" Target="/run/blockwarden" Default="" Mode="rw" Description="Private link to Blockwarden. Must match Blockwarden's setting." Type="Path" Display="advanced" Required="true" Mask="false">$(xml "$RUN_DIR")</Config>
   <Config Name="Socket path" Target="AGENT_SOCKET" Default="/run/blockwarden/agent.sock" Mode="" Description="Don't change." Type="Variable" Display="advanced-hide" Required="true" Mask="false">/run/blockwarden/agent.sock</Config>
@@ -408,12 +422,15 @@ if [[ -n "$OLD_BACKUP_DIR" && "$OLD_BACKUP_DIR" != "$BACKUP_DIR" && -d "$OLD_BAC
 fi
 
 LABELS_COMMON=(--label net.unraid.docker.managed=dockerman)
+# New servers and Blockwarden share a network of their own, so it can reach their consoles (RCON)
+docker network inspect "$BW_NET" >/dev/null 2>&1 || docker network create "$BW_NET" >/dev/null
 # shellcheck disable=SC2086
 docker run -d --name "$HELPER" --restart unless-stopped --network none \
   "${LABELS_COMMON[@]}" --label "net.unraid.docker.icon=$HELPER_ICON_URL" \
   -v /var/run/docker.sock:/var/run/docker.sock -v "$RUN_DIR:/run/blockwarden" \
   -e MC_CONTAINER="$MC_CONTAINER" -e AGENT_SOCKET=/run/blockwarden/agent.sock -e SOCKET_OWNER="$FILE_OWNER" -e AGENT_TOKEN="$TOKEN" \
   -e PORTAL_CONTAINER="$PORTAL" -e HELPER_CONTAINER="$HELPER" \
+  -e SERVERS_HOST_DIR="$SERVERS_DIR" -e MC_NETWORK="$BW_NET" -e PORT_RANGE="$PORT_RANGE" \
   $HELPER_EXTRA \
   "blockwarden-helper:$VERSION" >/dev/null
 
@@ -424,6 +441,7 @@ docker run -d --name "$PORTAL" --restart unless-stopped --network "$PORTAL_NET" 
   "${LABELS_COMMON[@]}" --label "net.unraid.docker.icon=$PORTAL_ICON_URL" --label "net.unraid.docker.webui=http://[IP]:[PORT:8787]/" \
   -p "$PORTAL_PORT:8787" \
   -v "$DATA_DIR:/data" -v "$CONFIG_DIR:/config" -v "$BACKUP_DIR:/backups" -v "$RUN_DIR:/run/blockwarden" \
+  -v "$SERVERS_DIR:/servers" -e SERVERS_DIR=/servers -e CONTROL=docker \
   -e AGENT_URL="unix:/run/blockwarden/agent.sock" -e AGENT_TOKEN="$TOKEN" \
   -e SERVER_NAME="$SERVER_NAME" -e GAME_PORT="${GAME_PORT:-}" -e MC_VERSION="$MC_VERSION" \
   -e LOADER_VERSION="$LOADER_VERSION" -e TRUST_PROXY="$TRUST_PROXY" -e TZ="$TZ_VALUE" \
@@ -433,6 +451,7 @@ docker run -d --name "$PORTAL" --restart unless-stopped --network "$PORTAL_NET" 
   $PORTAL_EXTRA \
   "blockwarden:$VERSION" >/dev/null
 
+docker network connect "$BW_NET" "$PORTAL" 2>/dev/null || true
 info "Waiting for Blockwarden to start…"
 ok=0
 for _ in $(seq 1 30); do

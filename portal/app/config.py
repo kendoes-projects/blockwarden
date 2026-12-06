@@ -3,7 +3,7 @@ import os
 from pathlib import Path
 
 APP_NAME = "Blockwarden"
-APP_VERSION = "0.9.0"
+APP_VERSION = "0.10.0"
 
 
 def _env(name, default=""):
