@@ -1,14 +1,34 @@
 # Install on Windows
 
-There are two ways. Both let you create servers from the web page.
+There are three ways. All of them let you create servers from the web page.
 
-| | Native | Docker Desktop |
-| --- | --- | --- |
-| Needs | Python 3.11+ (the installer can get it) | Docker Desktop with WSL 2 |
-| Servers run | as Java programs started by Blockwarden | in their own containers |
-| Best for | one gaming PC or small home server | people who already use Docker |
+| | Setup program | PowerShell script | Docker Desktop |
+| --- | --- | --- | --- |
+| Needs | nothing | Python 3.11+ (it can get it) | Docker Desktop with WSL 2 |
+| Servers run | as Java programs started by Blockwarden | the same | in their own containers |
+| Best for | most people | people who'd rather read what runs | people who already use Docker |
 
-## Native (no Docker)
+## Setup program (easiest)
+
+1. Download **Blockwarden-Setup-<version>.exe** from the
+   [latest release](https://github.com/kendoes-projects/blockwarden/releases/latest).
+2. Run it. Windows may warn that it's from an unknown publisher, because the program isn't signed
+   with a paid certificate: choose **More info → Run anyway**.
+3. Pick a data folder (default `C:\Blockwarden`), check the ports, and choose the username and
+   password you'll sign in to Blockwarden with.
+4. At the end, tick **Open Blockwarden**, sign in and choose **Add a server**.
+
+It brings its own copy of Python, so there's nothing else to install, and sets up the same two
+background tasks as the script below. Your Windows account needs to be an administrator to install
+it, and the tasks run as the account that's signed in at the time.
+
+To update, run the newer setup program over the old one. To remove it, use **Settings → Apps →
+Blockwarden → Uninstall**; your servers, worlds, backups and settings stay in the data folder.
+
+Logs are in the data folder's `logs` folder (`helper.log`, `web.log`, and one `panel-<server>.log`
+per server).
+
+## PowerShell script
 
 1. Download this repository (Code → Download ZIP on GitHub) and unzip it.
 2. Open **PowerShell as Administrator** (right-click the Start button → Terminal (Admin)).

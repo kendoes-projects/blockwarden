@@ -1,0 +1,46 @@
+name: Windows installer
+
+# Builds Blockwarden-Setup-<version>.exe. Every build is kept as a download on the run's page
+# (Actions → Windows installer → the run → Artifacts); on a version tag it's also added to the release.
+on:
+  push:
+    tags: ["v*.*.*"]
+    branches: [main, server-creation]
+    paths:
+      - "install/windows/**"
+      - "portal/app/**"
+      - "portal/static/**"
+      - "portal/requirements.txt"
+      - "helper/helper.py"
+      - ".github/workflows/windows-installer.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Build the setup program
+        shell: pwsh
+        run: ./install/windows/installer/build.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Blockwarden-Setup
+          path: install/windows/installer/Output/*.exe
+          if-no-files-found: error
+      - name: Add it to the release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $exe = Get-ChildItem install/windows/installer/Output/*.exe | Select-Object -First 1
+          gh release view "${{ github.ref_name }}" 2>$null
+          if ($LASTEXITCODE -ne 0) { gh release create "${{ github.ref_name }}" --title "Blockwarden ${{ github.ref_name }}" --generate-notes }
+          gh release upload "${{ github.ref_name }}" $exe.FullName --clobber
