@@ -9,6 +9,7 @@ import logging
 import os
 import secrets
 import socket
+import subprocess
 import sys
 import tempfile
 import time
@@ -100,7 +101,9 @@ class Worker:
         if self.client:
             await self.client.aclose()
         self.client = self._make_client()
-        self.proc = await asyncio.create_subprocess_exec(*cmd, cwd=str(PORTAL_DIR), env=self.env())
+        # A plain Popen (not asyncio's) so it works with every event loop, including Windows' selector loop.
+        flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+        self.proc = subprocess.Popen(cmd, cwd=str(PORTAL_DIR), env=self.env(), creationflags=flags)
         log.info("started the panel for %s (pid %s)", self.slug, self.proc.pid)
         self.task = asyncio.get_running_loop().create_task(self._watch())
 
@@ -108,7 +111,7 @@ class Worker:
         proc = self.proc
         # wait until it answers
         deadline = time.monotonic() + 60
-        while proc.returncode is None and time.monotonic() < deadline:
+        while proc.poll() is None and time.monotonic() < deadline:
             try:
                 r = await self.client.get("/healthz", timeout=2)
                 if r.status_code == 200:
@@ -118,7 +121,9 @@ class Worker:
             except httpx.HTTPError:
                 pass
             await asyncio.sleep(0.25)
-        code = await proc.wait()
+        while proc.poll() is None:
+            await asyncio.sleep(1)
+        code = proc.returncode
         self.ready_event.clear()
         if self.stopping:
             self.state = "stopped"
@@ -133,13 +138,13 @@ class Worker:
 
     async def stop(self):
         self.stopping = True
-        if self.proc and self.proc.returncode is None:
+        if self.proc and self.proc.poll() is None:
             self.proc.terminate()
             try:
-                await asyncio.wait_for(self.proc.wait(), 15)
-            except TimeoutError:
+                await asyncio.to_thread(self.proc.wait, 15)
+            except subprocess.TimeoutExpired:
                 self.proc.kill()
-                await self.proc.wait()
+                await asyncio.to_thread(self.proc.wait)
         if self.task:
             self.task.cancel()
         if self.client:

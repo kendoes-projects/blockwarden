@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.10.0
+
+- **Create servers from the web page.** Vanilla, Paper, Purpur, Fabric, Quilt, NeoForge or Forge in
+  any published version, Modrinth and CurseForge modpacks, or your own server files or `.mrpack`.
+  Optionally an existing world and starter mods or plugins. Java is matched and downloaded for you.
+- **Several servers in one Blockwarden**, with a switcher in the sidebar and an All servers page.
+  Each server keeps its own settings, history and backups; accounts are shared.
+- **Windows support**: a native installer (no Docker needed) where the helper runs Java itself, and
+  instructions for Docker Desktop.
+- The helper can now create and remove servers, always from a fixed, checked recipe, and gained a
+  `process` mode with a real console and automatic restarts after a crash.
+- Docker Compose no longer bundles a Minecraft server: add one from the web page instead.
+  `compose.existing.yml` still attaches to a container you already run.
+- Linux installs run each added server as a `blockwarden-mc@<name>` systemd service.
+
 ## 0.9.0
 
 The first public release.

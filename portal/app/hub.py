@@ -32,6 +32,8 @@ log = logging.getLogger("blockwarden.hub")
 
 SERVER_COOKIE = "bw_server"
 PREFIX = re.compile(r"^/s/([a-z0-9][a-z0-9-]{0,31})(/.*)?$")
+# Accounts and the server list belong to the hub alone; a server's copy never answers them.
+HUB_ONLY = re.compile(r"^/api/(login|logout|auth|me/password|users|access|servers)(/|$)")
 # Never passed on to a server's copy: hop-by-hop headers, the session cookie, and anything claiming to be from the hub.
 DROP = {"connection", "keep-alive", "proxy-authenticate", "proxy-authorization", "te", "trailers", "transfer-encoding",
         "upgrade", "host", "content-length", "cookie"}
@@ -148,6 +150,8 @@ app.mount("/static", StaticFiles(directory=config.STATIC_DIR), name="static")
 @app.api_route("/{rest:path}", methods=["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"], include_in_schema=False)
 async def proxy(request: Request, rest: str):
     slug, path, from_prefix = pick(request)
+    if HUB_ONLY.match(path):
+        return JSONResponse({"detail": "Not found"}, status_code=404)
     if not slug:
         if path.startswith("/api/"):
             return JSONResponse({"detail": "There are no servers yet.", "no_servers": True}, status_code=404)

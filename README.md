@@ -1,16 +1,20 @@
 # Blockwarden
 
-A self-hosted web panel for running a Minecraft Java server with friends. Start and stop it, watch
-performance, manage mods or plugins from Modrinth, back up and roll back the world, and moderate
-players, from a phone or a desktop browser.
+A self-hosted web panel for running Minecraft Java servers with friends. Create a server in a few
+clicks, then start and stop it, watch performance, manage mods or plugins from Modrinth, back up and
+roll back the world, and moderate players, from a phone or a desktop browser.
 
-It works with Forge, NeoForge, Fabric, Quilt, Paper, Purpur, Folia, Spigot and vanilla servers,
-running in Docker (the [itzg image](https://github.com/itzg/docker-minecraft-server) or any other
-container) or as a plain systemd service.
+It works with Forge, NeoForge, Fabric, Quilt, Paper, Purpur, Folia, Spigot and vanilla servers, on
+Windows, Linux and Docker (including Unraid), and one Blockwarden can look after several servers.
 
 ![Overview page in the Overgrown theme](docs/screenshots/overgrown-overview.webp)
 
 ## What it does
+
+**Set up servers for you.** Pick a server type and Minecraft version, a Modrinth or CurseForge
+modpack, or upload your own files. Bring an existing world if you like, tick a few starter mods or
+plugins, and Blockwarden downloads everything (the right Java included), writes the settings and
+starts it, showing its progress as it goes. Add as many servers as you like and switch between them.
 
 **Run the server.** Start, stop and restart with a reason, a live console with command history and
 suggestions, scheduled restarts and announcements, and Discord alerts when something goes wrong.
@@ -58,38 +62,40 @@ off by default there to keep pages quick, and can be turned on.
 
 ## Install
 
-Pick the one that matches how your server runs.
+Pick the one that matches your machine.
 
-| Your server runs… | Use | Guide |
+| Your machine | Use | Guide |
 | --- | --- | --- |
-| Not set up yet, or in Docker with Compose | `install/docker/compose.yml` | [Docker](docs/install-docker.md) |
-| In a Docker container you already have | `install/docker/compose.existing.yml` | [Docker](docs/install-docker.md#an-existing-container) |
-| On Unraid | `install/unraid/install.sh` | [Unraid](docs/install-unraid.md) |
-| As a systemd service on Linux | `install/linux/install.sh` | [Linux](docs/install-linux.md) |
+| Windows, no Docker | `install/windows/install.ps1` | [Windows](docs/install-windows.md) |
+| Linux, no Docker | `install/linux/install.sh` | [Linux](docs/install-linux.md) |
+| Docker (Linux, Windows or Mac) | `install/docker/compose.yml` | [Docker](docs/install-docker.md) |
+| Docker, with a Minecraft container you already run | `install/docker/compose.existing.yml` | [Docker](docs/install-docker.md#an-existing-container) |
+| Unraid | `install/unraid/install.sh` | [Unraid](docs/install-unraid.md) |
 
-The quickest start, with a fresh Paper server included:
+The quickest start, with Docker:
 
 ```sh
 git clone https://github.com/kendoes-projects/blockwarden && cd blockwarden/install/docker
-cp .env.example .env          # set RCON_PASSWORD and AGENT_TOKEN (openssl rand -hex 24)
-mkdir -p minecraft-data blockwarden-config backups
+cp .env.example .env          # set BW_SERVERS (a full path) and AGENT_TOKEN (openssl rand -hex 24)
+mkdir -p servers blockwarden-config backups
 docker compose up -d --build
 docker compose exec blockwarden python -m app.cli adduser yourname
 ```
 
-Then open `http://<your machine>:8787` and sign in.
+Then open `http://<your machine>:8787`, sign in and choose **Add a server**.
 
 ## How it is put together
 
 Blockwarden is two small programs.
 
-- **The web app** (`portal/`, Python with FastAPI and plain JavaScript) serves the panel. It has
-  no Docker access and can only see the server folder, its own settings and the backups folder.
-- **The helper** (`helper/`, one Python file with no dependencies) is the only part that can start
-  or stop anything, and only the one server it was set up for. The web app reaches it over a
-  private socket with a shared secret.
+- **The web app** (`portal/`, Python with FastAPI and plain JavaScript) serves the panel. A front
+  process signs people in and runs one copy of the panel per server. It has no Docker access and can
+  only see the servers folder, its own settings and the backups folder.
+- **The helper** (`helper/`, one Python file with no dependencies) is the only part that can create,
+  start or stop anything, and only Minecraft servers made from its own fixed recipe (or one existing
+  server you point it at). The web app reaches it over a private socket with a shared secret.
 
-So someone who gets into the panel can manage the Minecraft server, but not the other containers or
+So someone who gets into the panel can manage the Minecraft servers, but not the other containers or
 files on the machine. [Security](docs/security.md) explains the model and what it does not cover.
 
 ## Documentation

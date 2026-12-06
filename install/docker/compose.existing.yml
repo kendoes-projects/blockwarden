@@ -1,4 +1,5 @@
 # Blockwarden with Docker Compose, for a Minecraft container you already run.
+# It shows up as the first server; you can still add more from the web page.
 #
 #   1. cp .env.example .env   and set MC_CONTAINER, MC_DATA (its data folder on this machine) and
 #      MC_NETWORK (a Docker network the Minecraft container is on: docker inspect <name>)
@@ -24,6 +25,9 @@ services:
       MC_CONTAINER: ${MC_CONTAINER:-minecraft}
       PORTAL_CONTAINER: blockwarden
       HELPER_CONTAINER: blockwarden-helper
+      SERVERS_HOST_DIR: ${BW_SERVERS:-}
+      MC_NETWORK: ${MC_NETWORK}
+      PORT_RANGE: ${PORT_RANGE:-25565-25600}
       AGENT_SOCKET: /run/blockwarden/agent.sock
       SOCKET_OWNER: ${PUID:-1000}:${PGID:-1000}
       AGENT_TOKEN: ${AGENT_TOKEN:?set AGENT_TOKEN in .env (40+ random characters)}
@@ -35,7 +39,7 @@ services:
     cap_drop: [ALL]
     cap_add: [CHOWN]
     security_opt: ["no-new-privileges:true"]
-    mem_limit: 64m
+    mem_limit: 128m
     restart: unless-stopped
 
   # ---------- the web app: no Docker access; sees only the server folder, its settings and backups ----------
@@ -52,12 +56,15 @@ services:
       AGENT_URL: unix:/run/blockwarden/agent.sock
       AGENT_TOKEN: ${AGENT_TOKEN}
       RCON_HOST: ${MC_CONTAINER:-minecraft}
+      SERVERS_DIR: /servers
+      CONTROL: docker
       TRUST_PROXY: ${TRUST_PROXY:-none}
       TZ: ${TZ:-UTC}
     ports:
       - "${BW_PORT:-8787}:8787"
     volumes:
       - ${MC_DATA:-./minecraft-data}:/data
+      - ${BW_SERVERS:-./servers}:/servers
       - ${BW_CONFIG:-./blockwarden-config}:/config
       - ${BW_BACKUPS:-./backups}:/backups
       - helper-socket:/run/blockwarden
@@ -65,7 +72,7 @@ services:
     tmpfs: [/tmp]
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
-    mem_limit: 1g
+    mem_limit: 2g
     restart: unless-stopped
     networks: [minecraft]
 

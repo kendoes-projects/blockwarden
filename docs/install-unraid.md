@@ -9,7 +9,8 @@ icons, and works out the details from your existing Minecraft container.
    bash /mnt/user/appdata/blockwarden-src/install/unraid/install.sh
    ```
 3. Answer the questions. It asks which container runs Minecraft, the server name, the port for the
-   web page and where to keep backups, and offers sensible defaults.
+   web page, where to keep backups, and where servers you add later should go, with sensible
+   defaults.
 4. At the end it creates your owner account. Open the WebUI from Blockwarden's icon in the Docker
    tab.
 
@@ -23,6 +24,19 @@ icons, and works out the details from your existing Minecraft container.
 - Which Docker network the server is on, so Blockwarden can reach RCON.
 
 It also warns when backups would land on the same pool as the world.
+
+## Adding more servers
+
+Choose **Add a server** on the All servers page. Each new server becomes its own container in the
+Docker tab (named `bw-mc-<name>`), stored in the "new servers" folder, on a network called
+`blockwarden` that Blockwarden also joins.
+
+If you edit Blockwarden's container in the Docker tab, Unraid recreates it on one network only. Run
+`docker network connect blockwarden blockwarden` afterwards (or run `update.sh`) so it can reach
+the new servers' consoles again.
+
+The installer needs an existing Minecraft container. To start with none, use the
+[Docker Compose setup](install-docker.md) (Unraid's Compose Manager plugin runs it).
 
 ## Updating
 

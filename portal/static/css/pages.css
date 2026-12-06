@@ -814,7 +814,7 @@
 .ns-step .pad { display: grid; gap: 16px; }
 .ns-source { justify-self: start; flex-wrap: wrap; }
 .ns-pane { display: grid; gap: 14px; }
-.loader-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 10px; }
+.loader-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr)); gap: 10px; }
 .loader-card { display: grid; gap: 3px; align-content: start; padding: 12px; text-align: left; cursor: pointer; background: var(--surface-2); color: var(--text);
   border: 3px solid var(--divider); font: inherit; }
 .loader-card strong { font: 600 19px/1.1 var(--font-pixel); }

@@ -15,7 +15,9 @@ mkdir -p dev-data/data && echo "enable-rcon=true" > dev-data/data/server.propert
 bash tools/dev.sh
 ```
 
-Open http://127.0.0.1:8899. The server reloads when you save a Python file; refresh the page after
+Open http://127.0.0.1:8899. `dev.sh` runs the hub (`app.hub`) with a stand-in helper, so the
+sample server shows as running and "creating" a server only goes as far as the downloads (which
+need internet). The server reloads when you save a Python file; refresh the page after
 changing CSS or JavaScript. Put a few mod jars in `dev-data/data/mods/` and some log lines in
 `dev-data/data/logs/latest.log` to see more of the panel. `dev-data/` is ignored by git.
 
@@ -42,6 +44,10 @@ a script error.
 
 ```
 portal/app/            the web app (FastAPI)
+  hub.py               the front process: sign-in, the server list, passing requests on
+  workers.py           runs one copy of the panel (main.py) per server
+  provision/           creating servers: versions, Java, installers, modpacks, uploads
+  main.py              one server's panel
   routes/              one module per area of the panel
   servertype.py        everything that differs between Forge, Fabric, Paper and the rest
   config.py            every setting, read from the environment
@@ -51,7 +57,7 @@ portal/static/         the front end: plain HTML, CSS and JavaScript, no build s
   img/deco/            the hand-drawn pixel art the decorations use
   js/core.js           shared helpers, routing and theme switching
 helper/helper.py       the helper (standard library only, on purpose)
-install/               Docker Compose, Unraid and systemd installs
+install/               Docker Compose, Unraid, Linux (systemd) and Windows installs
 docs/                  user documentation
 ```
 

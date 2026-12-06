@@ -1,48 +1,9 @@
 # Install on Linux without Docker
 
-For a Minecraft server run by systemd. You need Python 3.11 or newer with `venv`
-(`sudo apt install python3 python3-venv` on Debian and Ubuntu).
+Minecraft servers run as systemd services. You need Python 3.11 or newer with `venv`
+(`sudo apt install python3 python3-venv` on Debian and Ubuntu). Java is downloaded for you.
 
-## 1. Run Minecraft as a service
-
-If you don't have one yet, here is a minimal unit. Save it as
-`/etc/systemd/system/minecraft.service` and adjust the user, folder and memory:
-
-```ini
-[Unit]
-Description=Minecraft server
-After=network.target
-
-[Service]
-User=minecraft
-WorkingDirectory=/srv/minecraft
-ExecStart=/usr/bin/java -Xms4G -Xmx4G -jar server.jar nogui
-# Forge and NeoForge: ExecStart=/srv/minecraft/run.sh nogui
-SuccessExitStatus=0 1 143
-Restart=on-failure
-
-[Install]
-WantedBy=multi-user.target
-```
-
-```sh
-sudo systemctl daemon-reload
-sudo systemctl enable --now minecraft
-```
-
-Turn on RCON in `server.properties`:
-
-```properties
-enable-rcon=true
-rcon.password=something-long
-rcon.port=25575
-```
-
-and restart the server.
-
-The server should run as an ordinary user, never root. Blockwarden's web app runs as that same user.
-
-## 2. Install Blockwarden
+## Install
 
 From a copy of this repository:
 
@@ -50,25 +11,43 @@ From a copy of this repository:
 sudo bash install/linux/install.sh
 ```
 
-It asks for the service name, the server folder, a name to show, the web port and a backups
-folder, then installs to `/opt/blockwarden` and sets up two services:
+It asks which ordinary user should run the servers (it can create one), where to keep servers and
+backups, the web port, the game ports new servers may use, and whether you already run a Minecraft
+server as a systemd service (that one is added to the list). Then it installs to `/opt/blockwarden`
+and sets up:
 
 | Service | Runs as | Can do |
 | --- | --- | --- |
-| `blockwarden-helper` | root | start, stop, restart and read the log of your Minecraft service, nothing else |
+| `blockwarden-helper` | root | start, stop, restart and read the log of Minecraft services: your existing one, and `blockwarden-mc@<name>` ones for servers you add. Nothing else |
 | `blockwarden` | the Minecraft user | the web panel, on the port you chose |
+| `blockwarden-mc@<name>` | the Minecraft user | one per server you add, from a template the installer writes |
 
-Create your account with the command it prints at the end, then open `http://<machine>:8787`.
+Create your account with the command it prints at the end, open `http://<machine>:8787` and choose
+**Add a server**. Blockwarden downloads the right Java (Eclipse Temurin) into the servers folder when
+the system's own Java doesn't match the Minecraft version.
 
 Settings live in `/etc/blockwarden/blockwarden.env`. Run the installer again to update; it keeps
-your answers, accounts and backups.
+your answers, accounts, servers and backups.
+
+## An existing server
+
+If you already run Minecraft as a service, tell the installer its name and folder. It needs RCON on
+in `server.properties`:
+
+```properties
+enable-rcon=true
+rcon.password=something-long
+rcon.port=25575
+```
 
 ## Removing it
 
 ```sh
-sudo systemctl disable --now blockwarden blockwarden-helper
-sudo rm /etc/systemd/system/blockwarden.service /etc/systemd/system/blockwarden-helper.service
+sudo systemctl disable --now blockwarden blockwarden-helper 'blockwarden-mc@*'
+sudo rm /etc/systemd/system/blockwarden.service /etc/systemd/system/blockwarden-helper.service \
+        /etc/systemd/system/blockwarden-mc@.service
 sudo rm -r /opt/blockwarden /etc/blockwarden   # also deletes accounts and history
+# your servers stay in the servers folder (default /srv/minecraft) until you delete it
 ```
 
 ## Console limits

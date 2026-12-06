@@ -3,11 +3,11 @@
 You need Docker with the Compose plugin (`docker compose version`). Everything below happens in
 `install/docker/`.
 
-## A new server
+## Fresh install
 
-`compose.yml` starts three containers: a Minecraft server from the
-[itzg/minecraft-server](https://github.com/itzg/docker-minecraft-server) image, the Blockwarden helper
-and the Blockwarden web app.
+`compose.yml` starts two containers: the Blockwarden helper and the Blockwarden web app. You then
+add Minecraft servers from the web page; each one becomes its own container from the
+[itzg/minecraft-server](https://github.com/itzg/docker-minecraft-server) image.
 
 ```sh
 cp .env.example .env
@@ -15,31 +15,45 @@ cp .env.example .env
 
 Open `.env` and set at least:
 
-- `RCON_PASSWORD`: anything long. Blockwarden uses RCON to send commands to the server.
+- `BW_SERVERS`: the **full** path of a folder for your servers, such as
+  `/home/you/blockwarden/install/docker/servers`. Each server gets a sub-folder.
 - `AGENT_TOKEN`: the secret shared by the web app and the helper. Make one with
   `openssl rand -hex 24`.
-- `PUID` and `PGID`: your user and group ids (`id -u`, `id -g`). Both the Minecraft server and
-  Blockwarden run as this user, so they can share files without anything running as root.
-- `MC_TYPE` and `MC_VERSION_WANTED`: the server type (`PAPER`, `FABRIC`, `FORGE`, `NEOFORGE`,
-  `VANILLA`…) and Minecraft version. See the itzg documentation for every option.
+- `PUID` and `PGID`: your user and group ids (`id -u`, `id -g`). Blockwarden and every server run
+  as this user, so nothing runs as root.
+- `PORT_RANGE`: the game ports new servers may use. Each server takes one.
 
 Then:
 
 ```sh
-mkdir -p minecraft-data blockwarden-config backups
+mkdir -p servers blockwarden-config backups
 docker compose up -d --build
 docker compose exec blockwarden python -m app.cli adduser yourname
 ```
 
 The last command asks for a password and creates the owner account. Open
-`http://<your machine>:8787`.
+`http://<your machine>:8787` and choose **Add a server**.
 
 `--build` builds the images from this copy of the code. Without it, Compose pulls the published
 images from the registry named by `BW_REGISTRY`.
 
+### What the wizard can set up
+
+Any of vanilla, Paper, Purpur, Fabric, Quilt, Forge or NeoForge in any version they publish; a
+Modrinth modpack; a CurseForge modpack (with your own free API key); or a server folder or `.mrpack`
+you upload. You can bring an existing world as a zip, and pick starter mods or plugins. The
+container downloads Minecraft, the loader and the pack itself the first time it starts, which can
+take a few minutes; the wizard shows its progress.
+
+New servers are created with a fixed set of options you can check in
+[the helper](../helper/helper.py) (`DockerManager.build_spec`): the itzg image with the right Java,
+your servers folder as `/data`, one game port from `PORT_RANGE`, a memory limit, and no extra
+privileges.
+
 ## An existing container
 
-Use `compose.existing.yml`, which leaves out the Minecraft service.
+Use `compose.existing.yml`. Your container shows up as the first server, and you can still add
+more from the web page if you set `BW_SERVERS` too.
 
 1. In `.env`, set `MC_CONTAINER` to your container's name and `MC_DATA` to the folder on this
    machine that is mounted as its `/data`.

@@ -215,3 +215,15 @@ def test_create_a_server_on_this_machine(monkeypatch):
         deadline = time.time() + 5
         while any(b.running() for b in manager._backends.values()) and time.time() < deadline:
             time.sleep(0.1)
+
+
+def test_hub_never_passes_on_forged_identity():
+    from app import hub
+    req = request({"x-bw-user": "forged", "x-bw-hub": "forged", "cookie": "bw_session=abc", "x-blockwarden": "1"})
+    names = [k for k, _ in hub.forward_headers(req, None)]
+    assert "cookie" not in names and "x-bw-user" not in names
+    assert names.count("x-bw-hub") == 1 and dict(hub.forward_headers(req, None))["x-bw-hub"] == hub.HUB_SECRET
+    for p in ("/api/users", "/api/users/3", "/api/access/roles/admin", "/api/login", "/api/servers", "/api/me/password"):
+        assert hub.HUB_ONLY.match(p)
+    for p in ("/api/status", "/api/me", "/api/usersettings"):
+        assert not hub.HUB_ONLY.match(p)
