@@ -1,0 +1,36 @@
+name: Bug report
+description: Something doesn't work as it should
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead. Screenshots help.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Blockwarden version
+      description: Shown at the bottom of every page.
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: How it's installed
+      options: [Docker Compose, Unraid, Linux (systemd), Other]
+    validations:
+      required: true
+  - type: input
+    id: server
+    attributes:
+      label: Server type and version
+      description: As shown in the top bar, e.g. "Paper 1.21.4" or "Forge 47.4.0 · Minecraft 1.20.1".
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: "Output of `docker logs blockwarden` (or `journalctl -u blockwarden`) around the problem. Check it for anything private first."
+      render: text

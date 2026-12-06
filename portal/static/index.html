@@ -1,0 +1,857 @@
+<!doctype html>
+<html lang="en" data-look="overgrown" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#24361a">
+  <meta name="color-scheme" content="dark light">
+  <link rel="icon" type="image/png" href="/static/icon.png">
+  <title>Blockwarden</title>
+  <link rel="stylesheet" href="/static/css/base.css?v=100">
+  <link rel="stylesheet" href="/static/css/pages.css?v=100">
+  <link rel="stylesheet" href="/static/css/themes/overgrown.css?v=100">
+  <link rel="stylesheet" href="/static/css/themes/nether.css?v=100">
+  <link rel="stylesheet" href="/static/css/themes/end.css?v=100">
+  <script defer src="/static/js/core.js?v=100"></script>
+  <script defer src="/static/js/overview.js?v=100"></script>
+  <script defer src="/static/js/console.js?v=100"></script>
+  <script defer src="/static/js/players.js?v=100"></script>
+  <script defer src="/static/js/mods.js?v=100"></script>
+  <script defer src="/static/js/perf.js?v=100"></script>
+  <script defer src="/static/js/automation.js?v=100"></script>
+  <script defer src="/static/js/crashes.js?v=100"></script>
+  <script defer src="/static/js/settings.js?v=100"></script>
+  <script defer src="/static/js/configs.js?v=100"></script>
+  <script defer src="/static/js/world.js?v=100"></script>
+  <script defer src="/static/js/extras.js?v=100"></script>
+  <script defer src="/static/js/mobile.js?v=100"></script>
+  <script defer src="/static/js/boot.js?v=100"></script>
+</head>
+<body>
+  <svg width="0" height="0" class="svg-defs" aria-hidden="true">
+
+    <symbol id="i-logo" viewBox="0 0 8 8" shape-rendering="crispEdges"><rect x="0" y="0" width="1" height="1" fill="#3a2200"/><rect x="1" y="0" width="1" height="1" fill="#3a2200"/><rect x="2" y="0" width="1" height="1" fill="#3a2200"/><rect x="3" y="0" width="1" height="1" fill="#3a2200"/><rect x="4" y="0" width="1" height="1" fill="#3a2200"/><rect x="5" y="0" width="1" height="1" fill="#3a2200"/><rect x="6" y="0" width="1" height="1" fill="#3a2200"/><rect x="7" y="0" width="1" height="1" fill="#3a2200"/><rect x="0" y="1" width="1" height="1" fill="#3a2200"/><rect x="1" y="1" width="1" height="1" fill="#ffd27a"/><rect x="2" y="1" width="1" height="1" fill="#ffd27a"/><rect x="3" y="1" width="1" height="1" fill="#ffb340"/><rect x="4" y="1" width="1" height="1" fill="#ffd27a"/><rect x="5" y="1" width="1" height="1" fill="#ffd27a"/><rect x="6" y="1" width="1" height="1" fill="#ffb340"/><rect x="7" y="1" width="1" height="1" fill="#3a2200"/><rect x="0" y="2" width="1" height="1" fill="#3a2200"/><rect x="1" y="2" width="1" height="1" fill="#ffb340"/><rect x="2" y="2" width="1" height="1" fill="#ff9f0a"/><rect x="3" y="2" width="1" height="1" fill="#ffb340"/><rect x="4" y="2" width="1" height="1" fill="#ffb340"/><rect x="5" y="2" width="1" height="1" fill="#ff9f0a"/><rect x="6" y="2" width="1" height="1" fill="#ffb340"/><rect x="7" y="2" width="1" height="1" fill="#3a2200"/><rect x="0" y="3" width="1" height="1" fill="#3a2200"/><rect x="1" y="3" width="1" height="1" fill="#ff9f0a"/><rect x="2" y="3" width="1" height="1" fill="#ff9f0a"/><rect x="3" y="3" width="1" height="1" fill="#d97a00"/><rect x="4" y="3" width="1" height="1" fill="#ff9f0a"/><rect x="5" y="3" width="1" height="1" fill="#ff9f0a"/><rect x="6" y="3" width="1" height="1" fill="#d97a00"/><rect x="7" y="3" width="1" height="1" fill="#3a2200"/><rect x="0" y="4" width="1" height="1" fill="#3a2200"/><rect x="1" y="4" width="1" height="1" fill="#ff9f0a"/><rect x="2" y="4" width="1" height="1" fill="#d97a00"/><rect x="3" y="4" width="1" height="1" fill="#ff9f0a"/><rect x="4" y="4" width="1" height="1" fill="#ff9f0a"/><rect x="5" y="4" width="1" height="1" fill="#d97a00"/><rect x="6" y="4" width="1" height="1" fill="#ff9f0a"/><rect x="7" y="4" width="1" height="1" fill="#3a2200"/><rect x="0" y="5" width="1" height="1" fill="#3a2200"/><rect x="1" y="5" width="1" height="1" fill="#d97a00"/><rect x="2" y="5" width="1" height="1" fill="#ff9f0a"/><rect x="3" y="5" width="1" height="1" fill="#ff9f0a"/><rect x="4" y="5" width="1" height="1" fill="#a85a00"/><rect x="5" y="5" width="1" height="1" fill="#d97a00"/><rect x="6" y="5" width="1" height="1" fill="#ff9f0a"/><rect x="7" y="5" width="1" height="1" fill="#3a2200"/><rect x="0" y="6" width="1" height="1" fill="#3a2200"/><rect x="1" y="6" width="1" height="1" fill="#a85a00"/><rect x="2" y="6" width="1" height="1" fill="#d97a00"/><rect x="3" y="6" width="1" height="1" fill="#d97a00"/><rect x="4" y="6" width="1" height="1" fill="#a85a00"/><rect x="5" y="6" width="1" height="1" fill="#a85a00"/><rect x="6" y="6" width="1" height="1" fill="#d97a00"/><rect x="7" y="6" width="1" height="1" fill="#3a2200"/><rect x="0" y="7" width="1" height="1" fill="#3a2200"/><rect x="1" y="7" width="1" height="1" fill="#3a2200"/><rect x="2" y="7" width="1" height="1" fill="#3a2200"/><rect x="3" y="7" width="1" height="1" fill="#3a2200"/><rect x="4" y="7" width="1" height="1" fill="#3a2200"/><rect x="5" y="7" width="1" height="1" fill="#3a2200"/><rect x="6" y="7" width="1" height="1" fill="#3a2200"/><rect x="7" y="7" width="1" height="1" fill="#3a2200"/></symbol>
+    <symbol id="i-overview" viewBox="0 0 24 24"><rect x="3" y="3" width="7.5" height="9" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="5" rx="1.5"/><rect x="13.5" y="11" width="7.5" height="10" rx="1.5"/><rect x="3" y="15" width="7.5" height="6" rx="1.5"/></symbol>
+    <symbol id="i-console" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7.5 9.5 3 2.5-3 2.5M13 15h3.5"/></symbol>
+    <symbol id="i-players" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 5.2a3.5 3.5 0 0 1 0 6.6M18.5 14.5a6.5 6.5 0 0 1 3 5.5"/></symbol>
+    <symbol id="i-mods" viewBox="0 0 24 24"><path d="M12 2.8 20 7.4v9.2l-8 4.6-8-4.6V7.4Z"/><path d="m4 7.4 8 4.6 8-4.6M12 12v9.2"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20.5 12a8.5 8.5 0 1 1-2.5-6M20.5 3.5V8H16"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5Z"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="5.5" y="5.5" width="13" height="13" rx="1.5"/></symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9.5 20.5H5a1.5 1.5 0 0 1-1.5-1.5V5A1.5 1.5 0 0 1 5 3.5h4.5M16 16.5l4.5-4.5L16 7.5M20.5 12H9"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z"/></symbol>
+    <symbol id="i-auto" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17Z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15.5V4M7.5 8.5 12 4l4.5 4.5M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.4-4.4"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 6.5h16M9.5 6.5V4.5h5v2M6.5 6.5l.8 13a1.5 1.5 0 0 0 1.5 1.5h6.4a1.5 1.5 0 0 0 1.5-1.5l.8-13M10 10.5v6.5M14 10.5v6.5"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="12" height="12" rx="1.5"/><path d="M15.5 8.5V5A1.5 1.5 0 0 0 14 3.5H5A1.5 1.5 0 0 0 3.5 5v9A1.5 1.5 0 0 0 5 15.5h3.5"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8.5 5v14M15.5 5v14"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5v.01"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="10" rx="1.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18.5h10a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 7 9.5a4.5 4.5 0 0 0 0 9Z"/></symbol>
+    <symbol id="i-rain" viewBox="0 0 24 24"><path d="M7 14.5h10a3.75 3.75 0 0 0 .6-7.45A5.25 5.25 0 0 0 7.5 6a4.25 4.25 0 0 0-.5 8.5ZM8 17.5l-1 3M12.5 17.5l-1 3M17 17.5l-1 3"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13.5 2.5 5 13.5h6l-1 8 8.5-11h-6Z"/></symbol>
+    <symbol id="i-sunset" viewBox="0 0 24 24"><path d="M7.5 15a4.5 4.5 0 0 1 9 0M3 15h2M19 15h2M5.6 8.6 7 10M18.4 8.6 17 10M12 5v2M3 19h18"/></symbol>
+    <symbol id="i-noon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1"/></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 3.5h11l3.5 3.5v12a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19V5A1.5 1.5 0 0 1 5 3.5Z"/><path d="M7.5 3.5v5h8v-5M7 20.5v-6h10v6"/></symbol>
+    <symbol id="i-megaphone" viewBox="0 0 24 24"><path d="M3.5 10v4a1.5 1.5 0 0 0 1.5 1.5h2L13.5 19V5L7 8.5H5A1.5 1.5 0 0 0 3.5 10ZM17 9a4 4 0 0 1 0 6M7.5 15.5l1.2 4.5"/></symbol>
+    <symbol id="i-snow" viewBox="0 0 24 24"><path d="M12 2.5v19M3.8 7.25l16.4 9.5M3.8 16.75l16.4-9.5M9.5 4 12 6.5 14.5 4M9.5 20l2.5-2.5 2.5 2.5"/></symbol>
+    <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M7.5 3.5h9V9a4.5 4.5 0 0 1-9 0Z"/><path d="M16.5 5.5H20V7a3.5 3.5 0 0 1-3.5 3.5M7.5 5.5H4V7a3.5 3.5 0 0 0 3.5 3.5M12 13.5v4M8 20.5h8M9 17.5h6"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><path d="M10 2.5h4l.6 2.6 1.9.8 2.3-1.4 2.8 2.8-1.4 2.3.8 1.9 2.6.6v4l-2.6.6-.8 1.9 1.4 2.3-2.8 2.8-2.3-1.4-1.9.8-.6 2.6h-4l-.6-2.6-1.9-.8-2.3 1.4-2.8-2.8 1.4-2.3-.8-1.9-2.6-.6v-4l2.6-.6.8-1.9-1.4-2.3 2.8-2.8 2.3 1.4 1.9-.8Z"/><circle cx="12" cy="12" r="3.2"/></symbol>
+    <symbol id="i-map" viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2Z"/><path d="M9 4v14M15 6v14"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><path d="M13 4v4h4V4ZM7 10v4h4v-4ZM15 16v4h4v-4Z"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><path d="M4 4h6v6H4ZM14 4h6v6h-6ZM4 14h6v6H4ZM14 14h6v6h-6Z"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5 8 12l7 7"/></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"/><path d="M4 4v4.5h4.5M12 8v4.5l3 2"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a1.5 1.5 0 0 0-1.5 1.5v15A1.5 1.5 0 0 0 7 21h10a1.5 1.5 0 0 0 1.5-1.5V7.5Z"/><path d="M14 3v4.5h4.5"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="1.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15ZM10 20.5a2 2 0 0 0 4 0"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4.5 3.2 8 7.5 9.5 4.3-1.5 7.5-5 7.5-9.5V6Z"/></symbol>
+    <symbol id="i-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m6 6 12 12"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3.5 20.5h17M6 17V11M10.5 17V6M15 17v-4M19.5 17V8"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.5 21 19.5H3Z"/><path d="M12 9.5v4.5M12 16.5v.01"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11.5M7.5 11 12 15.5l4.5-4.5M4 17v1.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V17"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16Z"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.5 6 .8-4.4 4.1 1.1 6L12 17l-5.3 2.9 1.1-6-4.4-4.1 6-.8Z"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M17 11v6M14 14h6"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></symbol>
+  </svg>
+
+  <!-- ===================== Sign in ===================== -->
+  <div id="login-screen" class="login-screen" hidden>
+    <form id="login-form" class="login-card">
+      <div class="login-brand"><svg class="logo logo-default"><use href="#i-logo"/></svg><img class="logo logo-custom" alt="" hidden><span class="server-name">Blockwarden</span></div>
+      <h1>Sign in</h1>
+      <p class="login-sub">Use the username and password the server owner gave you.</p>
+      <label class="field-label" for="login-user">Username</label>
+      <input id="login-user" class="input" autocomplete="username" required autofocus>
+      <label class="field-label" for="password" style="margin-top:12px">Password</label>
+      <input id="password" class="input" type="password" required autocomplete="current-password">
+      <p id="login-error" class="field-error" role="alert"></p>
+      <button class="btn btn-primary btn-block" type="submit" id="login-submit">Sign in</button>
+      <p class="login-foot"><svg class="ico"><use href="#i-lock"/></svg>Blockwarden · private server panel</p>
+    </form>
+  </div>
+
+  <!-- ===================== App ===================== -->
+  <div class="app" id="app" hidden>
+    <aside class="sidebar">
+      <a class="brand" href="#overview" aria-label="Overview"><svg class="logo logo-default"><use href="#i-logo"/></svg><img class="logo logo-custom" alt="" hidden><span class="brand-name server-name">Blockwarden</span></a>
+      <a class="top-status" id="top-status" href="#overview" data-tone="pending" aria-label="Server status"><span class="dot"></span><span id="top-status-text">…</span></a>
+      <nav class="nav" aria-label="Sections" id="side-nav">
+        <a href="#overview" class="nav-link" data-nav="overview"><svg class="ico"><use href="#i-overview"/></svg><span>Overview</span></a>
+        <a href="#console" class="nav-link" data-nav="console" data-perm="tab_console"><svg class="ico"><use href="#i-console"/></svg><span>Console</span></a>
+        <a href="#players" class="nav-link" data-nav="players" data-perm="tab_players"><svg class="ico"><use href="#i-players"/></svg><span>Players</span><span class="nav-badge" id="join-badge" hidden>0</span></a>
+        <a href="#mods" class="nav-link" data-nav="mods" data-perm="tab_mods"><svg class="ico"><use href="#i-mods"/></svg><span class="addon-label">Mods</span><span class="nav-badge nav-badge-info" id="mod-badge" hidden>0</span></a>
+        <a href="#performance" class="nav-link" data-nav="performance" data-perm="tab_performance"><svg class="ico"><use href="#i-chart"/></svg><span>Performance</span></a>
+        <a href="#automation" class="nav-link" data-nav="automation" data-perm="tab_automation"><svg class="ico"><use href="#i-calendar"/></svg><span>Automation</span></a>
+        <a href="#world" class="nav-link" data-nav="world" data-perm="tab_world"><svg class="ico"><use href="#i-map"/></svg><span>World</span></a>
+        <a href="#configs" class="nav-link" data-nav="configs" data-perm="configs"><svg class="ico"><use href="#i-sliders"/></svg><span>Configs</span></a>
+        <a href="#crashes" class="nav-link" data-nav="crashes" data-perm="tab_crashes"><svg class="ico"><use href="#i-alert"/></svg><span>Crashes</span><span class="nav-badge" id="crash-badge" hidden>0</span></a>
+        <a href="#settings" class="nav-link" data-nav="settings"><svg class="ico"><use href="#i-gear"/></svg><span>Settings</span></a>
+      </nav>
+      <div class="sidebar-foot">
+        <div class="server-chip">
+          <span class="me-avatar" id="me-avatar"><span class="dot" data-tone="pending" id="sidebar-dot" title="Server status"></span></span>
+          <div><strong id="me-name">—</strong><span id="me-role">Signed in</span></div>
+        </div>
+        <div class="look-row">
+          <label class="sr-only" for="look-pick">Theme</label>
+          <select class="select input-sm" id="look-pick" aria-label="Theme">
+            <option value="overgrown">Overgrown</option>
+            <option value="nether">Nether</option>
+            <option value="end">End</option>
+          </select>
+          <button id="theme-toggle" class="ghost-btn theme-cycle" type="button" aria-label="Day or night"><svg class="ico"><use href="#i-auto"/></svg><span>Auto</span></button>
+        </div>
+        <div class="sidebar-actions">
+          <button id="logout" class="ghost-btn" type="button"><svg class="ico"><use href="#i-logout"/></svg><span>Sign out</span></button>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="statusbar" id="overview-top">
+        <h1 class="sb-title" id="page-title">Overview</h1>
+        <span class="sb-name server-name">Blockwarden</span>
+        <div class="sb-state">
+          <span class="badge" id="status-badge" data-tone="pending"><span class="dot"></span><span id="server-state">Connecting</span></span>
+          <p class="meta"><span id="meta-version">Minecraft</span><span data-perm="address"><button type="button" class="meta-copy" id="copy-address" title="Copy the server address"><span id="meta-port">Address</span><svg class="ico"><use href="#i-copy"/></svg></button></span><span id="runtime-note">Checking…</span></p>
+        </div>
+        <div class="sb-actions">
+          <span class="sync" id="last-updated">Connecting…</span>
+          <button id="refresh-all" class="btn btn-secondary btn-sm btn-icon" type="button" title="Refresh" aria-label="Refresh"><svg class="ico"><use href="#i-refresh"/></svg></button>
+          <div class="btn-group" data-perm="server">
+            <button class="btn btn-primary btn-sm" id="start-btn" type="button"><svg class="ico ico-fill"><use href="#i-play"/></svg>Start</button>
+            <button class="btn btn-secondary btn-sm" id="restart-btn" type="button"><svg class="ico"><use href="#i-refresh"/></svg>Restart</button>
+            <button class="btn btn-danger btn-sm" id="stop-btn" type="button"><svg class="ico ico-fill"><use href="#i-stop"/></svg>Stop</button>
+          </div>
+        </div>
+      </header>
+      <div class="container">
+
+        <a class="crash-banner" id="crash-banner" href="#crashes" hidden><svg class="ico"><use href="#i-alert"/></svg><span id="crash-banner-text">New crash detected</span><span class="crash-banner-cta">View diagnosis</span></a>
+
+        <!-- ============ OVERVIEW ============ -->
+        <section class="page" data-page="overview">
+          <section class="stats" aria-label="Live metrics">
+            <article class="stat">
+              <button type="button" class="stat-gear" data-perm="settings" data-goto="settings#limits" title="Set the CPU and memory given to Minecraft" aria-label="Resource limits"><svg class="ico"><use href="#i-gear"/></svg></button>
+              <div class="stat-label">CPU</div><div class="stat-value" id="cpu-value">—</div><div class="stat-sub" id="cpu-sub">Container load</div>
+              <canvas id="cpu-chart" class="spark" aria-hidden="true"></canvas>
+            </article>
+            <article class="stat">
+              <button type="button" class="stat-gear" data-perm="settings" data-goto="settings#limits" title="Set the CPU and memory given to Minecraft" aria-label="Resource limits"><svg class="ico"><use href="#i-gear"/></svg></button>
+              <div class="stat-label">Memory</div><div class="stat-value" id="ram-value">—</div><div class="stat-sub" id="ram-limit">Container memory</div>
+              <div class="meter" aria-hidden="true"><div id="memory-fill"></div></div>
+            </article>
+            <article class="stat">
+              <div class="stat-label">Players</div><div class="stat-value" id="players-value">—</div><div class="stat-sub" id="players-names">No players online</div>
+              <div class="head-stack" id="online-heads" aria-hidden="true"></div>
+            </article>
+            <article class="stat">
+              <div class="stat-label">TPS</div><div class="stat-value" id="tps-value">—</div><div class="stat-sub" id="tps-sub">Ticks per second (20 = smooth)</div>
+              <div class="tps-meter" aria-hidden="true"><div id="tps-fill"></div></div>
+            </article>
+          </section>
+
+          <article class="card health-card" id="health-card" data-perm="health" hidden>
+            <header class="card-head">
+              <div><h2><span class="health-dot" id="health-dot" data-level="ok"></span>Server health</h2><p id="health-sub">Storage, backups and the three containers</p></div>
+              <div class="card-tools"><button type="button" class="btn btn-secondary btn-sm btn-icon" id="health-refresh" aria-label="Check again" title="Check again"><svg class="ico"><use href="#i-refresh"/></svg></button></div>
+            </header>
+            <div class="health-body" id="health-body"><p class="empty">Checking…</p></div>
+          </article>
+
+          <section class="grid-2">
+            <article class="card" id="world">
+              <header class="card-head">
+                <div><h2>World controls</h2><p>One-tap commands for the live server</p></div>
+                <div class="card-tools"><button id="refresh-world" class="btn btn-secondary btn-sm btn-icon" type="button" title="Read world time" aria-label="Read world time"><svg class="ico"><use href="#i-refresh"/></svg></button></div>
+              </header>
+              <div class="world-body">
+                <div class="sky" id="sky" data-phase="unknown">
+                  <div class="sky-top">
+                    <div class="sky-now"><span class="sky-icon" id="sky-icon"><svg class="ico"><use href="#i-sun"/></svg></span><div><strong id="sky-label">World time</strong><span id="sky-sub">Start the server to see in-game time</span></div></div>
+                    <span class="sky-clock" id="sky-clock">—</span>
+                  </div>
+                  <div class="sky-bar"><input type="range" class="sky-range" id="time-slider" min="0" max="23999" step="100" value="6000" aria-label="In-game time. Drag to change." disabled></div>
+                  <div class="sky-ticks"><span>6 AM</span><span>Noon</span><span>6 PM</span><span>Midnight</span><span>6 AM</span></div>
+                </div>
+                <div class="qa-group" data-perm="world">
+                  <span class="qa-label">Time</span>
+                  <div class="qa-row">
+                    <button type="button" class="qa" data-world="time" data-value="day" data-ticks="1000"><svg class="ico"><use href="#i-sun"/></svg><span>Day</span></button>
+                    <button type="button" class="qa" data-world="time" data-value="noon" data-ticks="6000"><svg class="ico"><use href="#i-noon"/></svg><span>Noon</span></button>
+                    <button type="button" class="qa" data-world="time" data-value="12000" data-ticks="12000"><svg class="ico"><use href="#i-sunset"/></svg><span>Sunset</span></button>
+                    <button type="button" class="qa" data-world="time" data-value="night" data-ticks="13000"><svg class="ico"><use href="#i-moon"/></svg><span>Night</span></button>
+                  </div>
+                </div>
+                <div class="qa-group" data-perm="world">
+                  <span class="qa-label">Weather</span>
+                  <div class="qa-row qa-3">
+                    <button type="button" class="qa" data-world="weather" data-value="clear"><svg class="ico"><use href="#i-sun"/></svg><span>Clear</span></button>
+                    <button type="button" class="qa" data-world="weather" data-value="rain"><svg class="ico"><use href="#i-rain"/></svg><span>Rain</span></button>
+                    <button type="button" class="qa" data-world="weather" data-value="thunder"><svg class="ico"><use href="#i-bolt"/></svg><span>Storm</span></button>
+                  </div>
+                </div>
+                <div class="switches" data-perm="world">
+                  <label class="switch-row"><span><strong>Freeze time</strong><small>Stops the day/night cycle</small></span><input type="checkbox" class="switch" id="freeze-time" data-freeze="freeze_time"></label>
+                  <label class="switch-row"><span><strong>Freeze weather</strong><small>Keeps the current weather</small></span><input type="checkbox" class="switch" id="freeze-weather" data-freeze="freeze_weather"></label>
+                </div>
+                <form id="broadcast-form" class="command broadcast" data-perm="broadcast">
+                  <span class="prompt" aria-hidden="true"><svg class="ico"><use href="#i-megaphone"/></svg></span>
+                  <input id="broadcast-input" maxlength="250" autocomplete="off" placeholder="Message everyone in game" aria-label="Broadcast message">
+                  <button type="submit" class="btn btn-primary btn-sm">Send</button>
+                </form>
+              </div>
+            </article>
+
+            <article class="card">
+              <header class="card-head">
+                <div><h2>Recent activity</h2><p>Joins and departures</p></div>
+                <div class="card-tools" data-perm="tab_players"><a class="btn btn-secondary btn-sm" href="#players">All players</a></div>
+              </header>
+              <ul class="activity" id="activity-list"><li class="empty">Loading activity…</li></ul>
+            </article>
+          </section>
+        </section>
+
+        <!-- ============ CONSOLE ============ -->
+        <section class="page" data-page="console" hidden>
+          <article class="card console-card">
+            <header class="card-head">
+              <div><h2>Console</h2><p id="console-sub">Live server log</p></div>
+              <div class="card-tools">
+                <label class="search search-sm"><svg class="ico"><use href="#i-search"/></svg><input id="log-search" type="search" placeholder="Search the log" aria-label="Search the log"></label>
+                <button id="log-errors" class="toggle-chip" type="button" aria-pressed="false" title="Show only warnings and errors">Errors only</button>
+                <button id="log-times" class="toggle-chip" type="button" aria-pressed="true" title="Show timestamps">Times</button>
+                <button id="hide-rcon" class="toggle-chip" type="button" aria-pressed="true" title="Hide the connection lines created when Blockwarden sends commands">Hide RCON</button>
+                <button id="pause-logs" class="btn btn-secondary btn-sm" type="button" aria-pressed="false"><svg class="ico"><use href="#i-pause"/></svg><span>Pause</span></button>
+                <button id="copy-logs" class="btn btn-secondary btn-sm btn-icon" type="button" title="Copy log" aria-label="Copy log"><svg class="ico"><use href="#i-copy"/></svg></button>
+              </div>
+            </header>
+            <div class="terminal-wrap console-terminal">
+              <pre id="log-output" class="terminal" tabindex="0" aria-label="Server log">Loading log…</pre>
+              <span class="paused-flag" id="paused-flag" hidden>Paused</span>
+              <span class="match-flag" id="match-flag" hidden></span>
+            </div>
+            <div data-perm="console">
+              <form id="command-form" class="command" autocomplete="off">
+                <span class="prompt" aria-hidden="true">/</span>
+                <input id="command-input" spellcheck="false" autocomplete="off" placeholder="Type a command · Tab to complete · ↑ for history" aria-label="Server command" aria-autocomplete="list" aria-controls="suggest-list">
+                <button type="button" id="fav-add" class="btn btn-secondary btn-sm btn-icon" title="Save as favourite" aria-label="Save as favourite"><svg class="ico"><use href="#i-star"/></svg></button>
+                <button type="submit" class="btn btn-primary btn-sm">Run</button>
+              </form>
+              <ul class="suggest" id="suggest-list" role="listbox" hidden></ul>
+              <div class="console-rows">
+                <div class="chips"><span class="chips-label">Quick</span>
+                  <button type="button" class="chip" data-run="list">list</button>
+                  <button type="button" class="chip" data-run="forge tps">forge tps</button>
+                  <button type="button" class="chip" data-run="save-all">save-all</button>
+                  <button type="button" class="chip" data-run="whitelist list">whitelist list</button>
+                  <button type="button" class="chip" data-run="banlist">banlist</button>
+                  <button type="button" class="chip danger-chip" data-run="kill @e[type=item]" data-confirm="Remove every dropped item in all loaded chunks?">clear dropped items</button>
+                </div>
+                <div class="chips" id="fav-chips"><span class="chips-label">Favourites</span><span class="muted-note" id="fav-empty">Type a command and press ★ to save it here.</span></div>
+              </div>
+            </div>
+            <p class="muted-note console-note" data-noperm="console">You can read the log. Only admins can run commands.</p>
+          </article>
+        </section>
+
+        <!-- ============ PLAYERS ============ -->
+        <section class="page" data-page="players" hidden>
+          <div class="tabs" role="tablist" aria-label="Players">
+            <button type="button" role="tab" class="tab" data-ptab="list" aria-selected="true"><svg class="ico"><use href="#i-players"/></svg>Players</button>
+            <button type="button" role="tab" class="tab" data-ptab="board" aria-selected="false"><svg class="ico"><use href="#i-trophy"/></svg>Leaderboard</button>
+            <button type="button" role="tab" class="tab" data-ptab="chat" aria-selected="false" data-perm="chat"><svg class="ico"><use href="#i-console"/></svg>Chat history</button>
+            <button type="button" role="tab" class="tab" data-ptab="joins" aria-selected="false" data-perm="joins"><svg class="ico"><use href="#i-shield"/></svg>Join requests <span class="count" id="join-count" hidden>0</span></button>
+          </div>
+          <div data-ppane="list">
+          <article class="card">
+            <header class="card-head">
+              <div><h2>Players <span class="count" id="player-count">—</span></h2><p>Everyone who has joined, with exact play time from the world's stats</p></div>
+              <div class="card-tools">
+                <label class="search"><svg class="ico"><use href="#i-search"/></svg><input id="player-search" type="search" placeholder="Search players" aria-label="Search players"></label>
+              </div>
+            </header>
+            <div class="filter-row">
+              <div class="chips" id="player-filters">
+                <button type="button" class="toggle-chip" data-filter="all" aria-pressed="true">All</button>
+                <button type="button" class="toggle-chip" data-filter="online" aria-pressed="false">Online</button>
+                <button type="button" class="toggle-chip" data-filter="op" aria-pressed="false">Operators</button>
+                <button type="button" class="toggle-chip" data-filter="whitelisted" aria-pressed="false">Whitelisted</button>
+                <button type="button" class="toggle-chip" data-filter="banned" aria-pressed="false">Banned</button>
+              </div>
+              <form class="inline-form" id="whitelist-form" data-perm="moderate">
+                <span class="wl-state" id="wl-state">Whitelist</span>
+                <input class="input input-sm" id="whitelist-name" placeholder="Player name" maxlength="16" pattern="[A-Za-z0-9_.]{1,16}" aria-label="Player to whitelist">
+                <button class="btn btn-primary btn-sm" type="submit"><svg class="ico"><use href="#i-plus"/></svg>Whitelist</button>
+              </form>
+            </div>
+            <div class="table ptable" role="table" aria-label="Players">
+              <div class="pt-row th" role="row"><span>Player</span><span>Play time</span><span>Joins</span><span>First joined</span><span>Last seen</span><span>Deaths</span><span></span></div>
+              <div id="player-rows" role="rowgroup"><div class="empty">Loading players…</div></div>
+            </div>
+          </article>
+          <article class="card">
+            <header class="card-head"><div><h2>Moderation log</h2><p>Kicks, bans, whitelist changes and broadcasts, with who did them</p></div></header>
+            <ul class="logtable" id="modlog"><li class="empty">Loading…</li></ul>
+          </article>
+          </div>
+          <div data-ppane="board" hidden>
+            <article class="card">
+              <header class="card-head"><div><h2>Leaderboard</h2><p id="board-sub">From the world's stats files, saved by the game every few minutes</p></div>
+                <div class="card-tools"><select class="input select input-sm" id="board-pick" aria-label="Leaderboard"></select></div></header>
+              <div class="board-totals" id="board-totals"></div>
+              <ol class="board" id="board-list"><li class="empty">Loading…</li></ol>
+            </article>
+          </div>
+          <div data-ppane="chat" hidden>
+            <article class="card">
+              <header class="card-head"><div><h2>Chat history</h2><p id="chat-sub">Everything said in chat, from the server log</p></div></header>
+              <form class="chat-filters pad" id="chat-form">
+                <label class="search"><svg class="ico"><use href="#i-search"/></svg><input id="chat-q" type="search" placeholder="Search words" aria-label="Search chat" autocomplete="off"></label>
+                <input class="input input-sm" id="chat-player" list="chat-players" placeholder="Player" maxlength="16" aria-label="Only this player">
+                <datalist id="chat-players"></datalist>
+                <label class="inline-label">From <input class="input input-sm" type="date" id="chat-from"></label>
+                <label class="inline-label">To <input class="input input-sm" type="date" id="chat-to"></label>
+                <button class="btn btn-primary btn-sm" type="submit">Search</button>
+              </form>
+              <ul class="chat-list" id="chat-list"><li class="empty">Loading…</li></ul>
+              <div class="pad" id="chat-more-wrap" hidden><button type="button" class="btn btn-secondary btn-sm" id="chat-more">Older messages</button></div>
+            </article>
+          </div>
+          <div data-ppane="joins" hidden>
+            <article class="card">
+              <header class="card-head"><div><h2>Join requests</h2><p id="joins-sub">People asking to be whitelisted</p></div>
+                <div class="card-tools"><a class="btn btn-secondary btn-sm" href="/join" target="_blank" rel="noopener"><svg class="ico"><use href="#i-external"/></svg><span>Open the public page</span></a></div></header>
+              <div class="notice" id="joins-notice" hidden></div>
+              <ul class="logtable" id="joins-list"><li class="empty">Loading…</li></ul>
+            </article>
+          </div>
+        </section>
+
+        <!-- ============ MODS ============ -->
+        <section class="page" data-page="mods" hidden>
+          <div class="tabs" role="tablist" aria-label="Mods">
+            <button type="button" role="tab" class="tab" data-tab="installed" aria-selected="true">Installed <span class="count" id="mod-count">—</span></button>
+            <button type="button" role="tab" class="tab" data-tab="browse" aria-selected="false">Browse Modrinth</button>
+            <button type="button" role="tab" class="tab" data-tab="bin" aria-selected="false" data-perm="mods">Removed</button>
+          </div>
+          <div class="notice" id="mod-notice" data-tone="info"><svg class="ico"><use href="#i-info"/></svg><p id="mod-notice-text">Checking server state…</p></div>
+
+          <article class="card" data-tabpanel="installed">
+            <header class="card-head">
+              <div><h2 id="mods-installed-title">Installed mods</h2><p id="mods-sub">Add-ons in the server folder</p></div>
+              <div class="card-tools">
+                <label class="search"><svg class="ico"><use href="#i-search"/></svg><input id="mod-search" type="search" placeholder="Filter installed" aria-label="Filter installed mods"></label>
+                <button type="button" class="btn btn-secondary btn-sm" id="check-updates"><svg class="ico"><use href="#i-refresh"/></svg><span>Check for updates</span></button>
+              </div>
+            </header>
+            <div class="dep-warning" id="dep-warning" hidden></div>
+            <form id="upload-form" class="upload" data-perm="mods">
+              <label class="dropzone" for="mod-file" id="dropzone">
+                <svg class="ico"><use href="#i-upload"/></svg>
+                <span class="dz-text"><strong id="chosen-mod-label">Upload a .jar file</strong><span id="chosen-mod-sub">or drag it here · for mods that aren't on Modrinth</span></span>
+              </label>
+              <input type="file" id="mod-file" accept=".jar" required>
+              <button type="submit" class="btn btn-primary" id="upload-btn">Upload</button>
+            </form>
+            <div class="table" role="table" aria-label="Installed mods">
+              <div class="tr mtr th" role="row"><span>Mod</span><span>Version</span><span>Status</span><span></span></div>
+              <div id="mods-list" role="rowgroup"><div class="empty">Loading installed mods…</div></div>
+            </div>
+          </article>
+
+          <article class="card" data-tabpanel="browse" hidden>
+            <header class="card-head">
+              <div><h2>Browse Modrinth</h2><p id="mr-sub">Only versions that work with this server are shown</p></div>
+              <div class="card-tools">
+                <label class="search"><svg class="ico"><use href="#i-search"/></svg><input id="mr-query" type="search" placeholder="Search mods (e.g. spark, waystones)" aria-label="Search Modrinth"></label>
+                <select id="mr-sort" class="input input-sm select" aria-label="Sort">
+                  <option value="relevance">Best match</option><option value="downloads">Most downloads</option><option value="updated">Recently updated</option><option value="newest">Newest</option>
+                </select>
+              </div>
+            </header>
+            <div class="mr-grid" id="mr-results"><div class="empty">Search for a mod, or browse the most popular below.</div></div>
+            <div class="card-foot"><span class="muted-note" id="mr-total"></span><button type="button" class="btn btn-secondary btn-sm" id="mr-more" hidden>Load more</button></div>
+          </article>
+
+          <article class="card" data-tabpanel="bin" hidden>
+            <header class="card-head"><div><h2>Removed mods</h2><p>Removed files are kept here so you can put them back</p></div></header>
+            <ul class="logtable" id="mod-bin"><li class="empty">Nothing removed yet.</li></ul>
+          </article>
+        </section>
+
+        <!-- ============ PERFORMANCE ============ -->
+        <section class="page" data-page="performance" hidden>
+          <section class="stats perf-stats">
+            <article class="stat"><div class="stat-label">TPS</div><div class="stat-value" id="pf-tps">—</div><div class="stat-sub" id="pf-tps-sub">20 is perfect</div></article>
+            <article class="stat"><div class="stat-label">MSPT</div><div class="stat-value" id="pf-mspt">—</div><div class="stat-sub">Milliseconds per tick · under 50 is OK</div></article>
+            <article class="stat"><div class="stat-label">Entities</div><div class="stat-value" id="pf-entities">—</div><div class="stat-sub" id="pf-entities-sub">Mobs, items and machines loaded</div></article>
+            <article class="stat"><div class="stat-label">Disk free</div><div class="stat-value" id="pf-disk">—</div><div class="stat-sub" id="pf-disk-sub">Where the server folder lives</div></article>
+          </section>
+          <section class="grid-2">
+            <article class="card">
+              <header class="card-head">
+                <div><h2>History</h2><p>Recorded every 30 seconds</p></div>
+                <div class="card-tools segmented range-seg" role="radiogroup" aria-label="Time range" id="range-seg">
+                  <button type="button" role="radio" aria-checked="false" data-range="1h">1h</button>
+                  <button type="button" role="radio" aria-checked="true" data-range="6h">6h</button>
+                  <button type="button" role="radio" aria-checked="false" data-range="24h">24h</button>
+                  <button type="button" role="radio" aria-checked="false" data-range="7d">7d</button>
+                </div>
+              </header>
+              <div class="charts">
+                <div class="chart-box"><div class="chart-title">TPS <span id="ch-tps-now"></span></div><canvas id="ch-tps"></canvas></div>
+                <div class="chart-box"><div class="chart-title">Tick time (ms) <span id="ch-mspt-now"></span></div><canvas id="ch-mspt"></canvas></div>
+                <div class="chart-box"><div class="chart-title">Memory <span id="ch-mem-now"></span></div><canvas id="ch-mem"></canvas></div>
+                <div class="chart-box"><div class="chart-title">CPU <span id="ch-cpu-now"></span></div><canvas id="ch-cpu"></canvas></div>
+                <div class="chart-box"><div class="chart-title">Players <span id="ch-players-now"></span></div><canvas id="ch-players"></canvas></div>
+                <div class="chart-box"><div class="chart-title">Disk used <span id="ch-disk-now"></span></div><canvas id="ch-disk"></canvas></div>
+              </div>
+            </article>
+            <div class="stack">
+              <article class="card">
+                <header class="card-head"><div><h2>Lag profiler</h2><p id="spark-sub">Powered by the spark mod</p></div></header>
+                <div class="pad">
+                  <p class="muted-note" id="spark-text">Checking for spark…</p>
+                  <div class="btn-row" data-perm="profile" id="spark-actions" hidden>
+                    <button type="button" class="btn btn-primary btn-sm" data-profile="30">Profile 30s</button>
+                    <button type="button" class="btn btn-secondary btn-sm" data-profile="60">60s</button>
+                    <button type="button" class="btn btn-secondary btn-sm" data-profile="180">3 min</button>
+                  </div>
+                  <div class="profile-state" id="profile-state" hidden></div>
+                </div>
+              </article>
+              <article class="card">
+                <header class="card-head"><div><h2>Dimensions</h2><p>Tick time per world</p></div></header>
+                <ul class="logtable" id="dim-list"><li class="empty">Server offline.</li></ul>
+              </article>
+              <article class="card">
+                <header class="card-head"><div><h2>Player ping</h2><p id="ping-sub">Needs spark</p></div><div class="card-tools"><button type="button" class="btn btn-secondary btn-sm btn-icon" id="ping-refresh" aria-label="Refresh ping"><svg class="ico"><use href="#i-refresh"/></svg></button></div></header>
+                <ul class="logtable" id="ping-list"><li class="empty">—</li></ul>
+              </article>
+            </div>
+          </section>
+          <section class="grid-2">
+            <article class="card">
+              <header class="card-head"><div><h2>Busiest entity types</h2><p>Lots of dropped items or mobs in one place causes lag</p></div><div class="card-tools"><button type="button" class="btn btn-secondary btn-sm btn-icon" id="ent-refresh" aria-label="Refresh entities"><svg class="ico"><use href="#i-refresh"/></svg></button></div></header>
+              <ul class="bars" id="entity-bars"><li class="empty">Server offline.</li></ul>
+            </article>
+            <article class="card">
+              <header class="card-head"><div><h2>Disk usage</h2><p id="disk-sub">Server folder breakdown</p></div></header>
+              <ul class="bars" id="disk-bars"><li class="empty">Measuring…</li></ul>
+            </article>
+          </section>
+          <article class="card">
+            <header class="card-head"><div><h2>Busiest chunks</h2><p id="lag-sub">Chunks packed with mobs, items, machines or hoppers, from the saved world</p></div>
+              <div class="card-tools">
+                <select class="input select input-sm" id="lag-dim" aria-label="Dimension"><option value="">All dimensions</option></select>
+                <button type="button" class="btn btn-secondary btn-sm" id="lag-heat" data-perm="tab_world"><svg class="ico"><use href="#i-map"/></svg><span>Heat map</span></button>
+                <button type="button" class="btn btn-primary btn-sm" id="lag-scan"><svg class="ico"><use href="#i-refresh"/></svg><span>Scan now</span></button>
+              </div></header>
+            <p class="muted-note pad lag-help">This finds <b>where</b> the lag is. To see <b>which mod</b> is using the time, run the spark profiler above: its report breaks tick time down by mod.</p>
+            <ul class="logtable lag-list" id="lag-list"><li class="empty">Loading…</li></ul>
+          </article>
+        </section>
+
+        <!-- ============ AUTOMATION ============ -->
+        <section class="page" data-page="automation" hidden>
+          <article class="card">
+            <header class="card-head">
+              <div><h2>Scheduled tasks</h2><p id="jobs-sub">Restarts, backups, announcements and commands that run by themselves</p></div>
+              <div class="card-tools" data-perm="schedule">
+                <button type="button" class="btn btn-secondary btn-sm" id="preset-nightly">+ Nightly restart</button>
+                <button type="button" class="btn btn-secondary btn-sm" id="preset-backup">+ Daily backup</button>
+                <button type="button" class="btn btn-primary btn-sm" id="job-new"><svg class="ico"><use href="#i-plus"/></svg>New task</button>
+              </div>
+            </header>
+            <ul class="jobs" id="job-list"><li class="empty">Loading…</li></ul>
+          </article>
+          <article class="card motd-card">
+            <header class="card-head">
+              <div><h2>Daily message of the day</h2><p>A new line under your server's name in the multiplayer list, every day</p></div>
+              <div class="card-tools" data-perm="schedule">
+                <label class="inline-label"><input type="checkbox" class="switch" id="motd-enabled" aria-label="Change the message every day"> <span id="motd-enabled-label">Off</span></label>
+              </div>
+            </header>
+            <div class="pad motd-body">
+              <div class="motd-preview" aria-live="polite">
+                <img src="/static/icon.png" alt="" class="motd-icon" width="64" height="64">
+                <div class="motd-text">
+                  <div class="motd-name" id="motd-name">Corner Craft</div>
+                  <div class="motd-line" id="motd-preview-line"></div>
+                </div>
+              </div>
+              <p class="muted-note motd-caption" id="motd-caption">Loading…</p>
+              <div class="motd-status" id="motd-status"></div>
+              <div class="motd-edit" data-perm="schedule">
+                <label class="field"><span>Messages, one per line</span>
+                  <textarea class="input motd-input" id="motd-messages" rows="9" spellcheck="true" placeholder="&amp;dWhy did the creeper cross the road? &amp;7To get to the other ssssside"></textarea>
+                  <small class="muted-note" id="motd-count">Colour codes start with &amp; (or §). Type \n to start a second line. Click a colour to insert it.</small>
+                </label>
+                <div class="motd-codes" id="motd-codes" role="group" aria-label="Insert colour or style code"></div>
+                <div class="motd-row">
+                  <label class="field motd-order"><span>Order</span>
+                    <select class="input select" id="motd-order"><option value="shuffle">Shuffle (no repeats until all are used)</option><option value="in_order">In order, top to bottom</option></select>
+                  </label>
+                  <div class="btn-row">
+                    <button type="button" class="btn btn-secondary btn-sm" id="motd-samples">Add 30 fun messages</button>
+                    <button type="button" class="btn btn-primary btn-sm" id="motd-save"><svg class="ico"><use href="#i-save"/></svg><span>Save</span></button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </article>
+          <article class="card">
+            <header class="card-head">
+              <div><h2>World backups</h2><p id="backup-sub">Zipped copies of the world</p></div>
+              <div class="card-tools" data-perm="backup">
+                <label class="inline-label" title="One backup per day for this many days">Keep <input class="input input-sm num" type="number" min="1" max="60" id="backup-daily" value="7"> daily</label>
+                <label class="inline-label" title="One backup per week for this many weeks">+ <input class="input input-sm num" type="number" min="0" max="52" id="backup-weekly" value="4"> weekly</label>
+                <button type="button" class="btn btn-primary btn-sm" id="backup-now"><svg class="ico"><use href="#i-save"/></svg><span>Back up now</span></button>
+              </div>
+            </header>
+            <div class="notice notice-warn" id="backup-pool-warn" hidden></div>
+            <ul class="logtable" id="backup-list"><li class="empty">Loading…</li></ul>
+          </article>
+        </section>
+
+        <!-- ============ WORLD ============ -->
+        <section class="page" data-page="world" hidden>
+          <div class="tabs world-tabs" role="tablist" aria-label="World">
+            <button type="button" role="tab" class="tab" data-world-tab="map" aria-selected="true"><svg class="ico"><use href="#i-map"/></svg>Live map</button>
+            <button type="button" role="tab" class="tab" data-world-tab="find" aria-selected="false"><svg class="ico"><use href="#i-search"/></svg>Find items</button>
+            <button type="button" role="tab" class="tab" data-world-tab="grief" aria-selected="false" data-perm="grief"><svg class="ico"><use href="#i-shield"/></svg>Grief check</button>
+          </div>
+          <div data-world-pane="map">
+            <div class="world-grid">
+              <article class="card map-card">
+                <div class="map-toolbar">
+                  <select class="input select input-sm" id="map-dim" aria-label="Dimension"><option value="overworld">Overworld</option><option value="the_nether">Nether</option><option value="the_end">The End</option></select>
+                  <select class="input select input-sm" id="map-follow" aria-label="Follow a player"><option value="">Follow nobody</option></select>
+                  <label class="check-line"><input type="checkbox" id="map-offline"><span>Offline players</span></label>
+                  <label class="check-line"><input type="checkbox" id="map-heat"><span>Lag heat map</span></label>
+                  <label class="check-line" id="map-areas-wrap" hidden><input type="checkbox" id="map-areas"><span>Areas (restore)</span></label>
+                </div>
+                <div class="map-wrap">
+                  <canvas id="map-canvas" class="map-canvas" aria-label="World map. Drag to move, scroll or pinch to zoom, click for details."></canvas>
+                  <div class="map-restore" id="map-restore" hidden></div>
+                  <div class="map-zoom"><button type="button" class="btn btn-secondary btn-sm btn-icon" id="map-zoom-in" aria-label="Zoom in">+</button><button type="button" class="btn btn-secondary btn-sm btn-icon" id="map-zoom-out" aria-label="Zoom out">−</button><button type="button" class="btn btn-secondary btn-sm btn-icon" id="map-home" aria-label="Back to spawn"><svg class="ico"><use href="#i-overview"/></svg></button></div>
+                  <div class="map-status"><span id="map-coords"></span><span id="map-scale"></span><span id="map-loading" hidden>Drawing map…</span></div>
+                  <div class="map-panel" id="map-panel" hidden></div>
+                </div>
+              </article>
+              <div class="stack map-side">
+                <article class="card"><header class="card-head"><div><h2>Players</h2><p>Live positions, every 5 seconds</p></div></header><ul class="map-list" id="map-player-list"><li class="empty">Loading…</li></ul></article>
+                <article class="card"><header class="card-head"><div><h2>Saved spots</h2><p>Bases, farms, portals</p></div></header><ul class="map-list" id="map-wp-list"><li class="empty">Loading…</li></ul></article>
+              </div>
+            </div>
+          </div>
+          <div data-world-pane="grief" hidden>
+            <article class="card">
+              <header class="card-head"><div><h2>Grief check</h2><p id="grief-sub">Who was near a spot around a time</p></div></header>
+              <form class="form pad grief-form" id="grief-form">
+                <div class="grief-grid">
+                  <label class="field"><span>Dimension</span><select class="input select" id="grief-dim"></select></label>
+                  <label class="field"><span>X</span><input class="input" type="number" id="grief-x" required step="1"></label>
+                  <label class="field"><span>Z</span><input class="input" type="number" id="grief-z" required step="1"></label>
+                  <label class="field"><span>Radius (blocks)</span><input class="input" type="number" id="grief-r" value="32" min="4" max="1000"></label>
+                  <label class="field"><span>From</span><input class="input" type="datetime-local" id="grief-from" required></label>
+                  <label class="field"><span>To</span><input class="input" type="datetime-local" id="grief-to" required></label>
+                </div>
+                <p class="muted-note">Tip: click a spot on the Live map and choose <b>Who was here?</b> to fill this in.</p>
+                <div class="btn-row"><button class="btn btn-primary btn-sm" type="submit"><svg class="ico"><use href="#i-search"/></svg>Check</button>
+                  <button class="btn btn-secondary btn-sm" type="button" id="grief-map" hidden><svg class="ico"><use href="#i-map"/></svg>Show on map</button></div>
+              </form>
+              <div class="grief-results" id="grief-results"></div>
+            </article>
+          </div>
+          <div data-world-pane="find" hidden>
+            <article class="card">
+              <header class="card-head"><div><h2>Find items</h2><p id="find-index">Player inventories, ender chests, chests, barrels, shulker boxes and more</p></div>
+                <div class="card-tools"><button type="button" class="btn btn-secondary btn-sm" id="find-rebuild"><svg class="ico"><use href="#i-refresh"/></svg><span>Update now</span></button></div></header>
+              <div class="pad find-search"><label class="search"><svg class="ico"><use href="#i-search"/></svg><input id="find-q" type="search" placeholder="Who has… e.g. soul cutlass, diamond, elytra" autocomplete="off" aria-label="Item to find"></label>
+                <div class="find-totals" id="find-totals"></div></div>
+              <ul class="find-list" id="find-results"><li class="empty">Type at least 2 letters: a name like “diamond”, “soul cutlass” or a mod item id.</li></ul>
+            </article>
+          </div>
+        </section>
+
+        <!-- ============ CONFIGS ============ -->
+        <section class="page" data-page="configs" hidden>
+          <div class="cfg" id="cfg">
+            <article class="card cfg-files" id="cfg-files">
+              <header class="card-head">
+                <div><h2>Configs</h2><p id="cfg-sub">Server and mod settings</p></div>
+                <div class="card-tools"><button type="button" class="btn btn-secondary btn-sm btn-icon" id="cfg-reload" aria-label="Reload file list"><svg class="ico"><use href="#i-refresh"/></svg></button></div>
+              </header>
+              <div class="cfg-search">
+                <label class="search"><svg class="ico"><use href="#i-search"/></svg><input id="cfg-q" type="search" placeholder="Find a mod, file or setting…" autocomplete="off" aria-label="Search configs"></label>
+                <div class="chips" id="cfg-areas" role="group" aria-label="Filter"></div>
+              </div>
+              <div class="cfg-tree" id="cfg-tree"><div class="empty">Loading…</div></div>
+            </article>
+            <article class="card cfg-editor" id="cfg-editor">
+              <div class="cfg-placeholder" id="cfg-placeholder">
+                <svg class="ico"><use href="#i-sliders"/></svg>
+                <strong>Pick a config to edit</strong>
+                <span>Switches, number boxes and dropdowns for each setting, or edit the file as text. Every save keeps the old version so you can undo it.</span>
+              </div>
+              <div class="cfg-open" id="cfg-open" hidden>
+                <header class="cfg-head">
+                  <button type="button" class="btn btn-secondary btn-sm btn-icon cfg-back" id="cfg-back" aria-label="Back to the file list"><svg class="ico"><use href="#i-back"/></svg></button>
+                  <div class="cfg-title"><h2 id="cfg-name">—</h2><p id="cfg-meta"></p></div>
+                  <div class="tabs" role="tablist" aria-label="Editor mode">
+                    <button type="button" role="tab" class="tab" data-cfg-tab="form" aria-selected="true">Quick edit</button>
+                    <button type="button" role="tab" class="tab" data-cfg-tab="text" aria-selected="false">Text</button>
+                    <button type="button" role="tab" class="tab" data-cfg-tab="history" aria-selected="false">History</button>
+                  </div>
+                </header>
+                <div class="cfg-notes" id="cfg-notes"></div>
+                <div class="cfg-pane" data-cfg-pane="form">
+                  <div class="cfg-filter"><label class="search"><svg class="ico"><use href="#i-search"/></svg><input id="cfg-field-q" type="search" placeholder="Filter settings in this file" autocomplete="off" aria-label="Filter settings"></label>
+                    <label class="check-line cfg-changed-only"><input type="checkbox" id="cfg-changed-only"><span>Changed from default</span></label></div>
+                  <div class="cfg-fields" id="cfg-fields"></div>
+                </div>
+                <div class="cfg-pane" data-cfg-pane="text" hidden>
+                  <div class="code" id="cfg-code"><pre class="code-lines" id="cfg-lines" aria-hidden="true"></pre><textarea id="cfg-text" class="code-text" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="File contents"></textarea></div>
+                  <p class="muted-note cfg-text-note" id="cfg-text-note">Checked for mistakes before saving.</p>
+                </div>
+                <div class="cfg-pane" data-cfg-pane="history" hidden>
+                  <ul class="logtable" id="cfg-history"><li class="empty">No earlier versions yet.</li></ul>
+                </div>
+              </div>
+            </article>
+          </div>
+          <div class="savebar" id="cfg-savebar" hidden>
+            <span id="cfg-dirty">1 change</span>
+            <button type="button" class="btn btn-secondary btn-sm" id="cfg-discard">Discard</button>
+            <button type="button" class="btn btn-primary btn-sm" id="cfg-save"><svg class="ico"><use href="#i-save"/></svg><span>Save</span></button>
+          </div>
+        </section>
+
+        <!-- ============ CRASHES ============ -->
+        <section class="page" data-page="crashes" hidden>
+          <section class="grid-2 crash-grid">
+            <article class="card">
+              <header class="card-head"><div><h2>Crashes &amp; problems</h2><p>Detected automatically from crash reports and the log</p></div>
+                <div class="card-tools" data-perm="crash"><button type="button" class="btn btn-secondary btn-sm" id="analyze-now">Check latest log</button></div></header>
+              <ul class="crash-list" id="crash-list"><li class="empty">Loading…</li></ul>
+            </article>
+            <article class="card" id="crash-detail"><div class="empty">Pick a crash to see the diagnosis.</div></article>
+          </section>
+        </section>
+
+        <!-- ============ SETTINGS ============ -->
+        <section class="page" data-page="settings" hidden>
+          <div class="tabs settings-tabs" role="tablist" aria-label="Settings sections">
+            <button type="button" role="tab" class="tab" data-sec-tab="account" aria-selected="true"><svg class="ico"><use href="#i-lock"/></svg>You</button>
+            <button type="button" role="tab" class="tab" data-sec-tab="look" aria-selected="false"><svg class="ico"><use href="#i-star"/></svg>Look</button>
+            <button type="button" role="tab" class="tab" data-sec-tab="people" aria-selected="false"><svg class="ico"><use href="#i-users"/></svg>People</button>
+            <button type="button" role="tab" class="tab" data-sec-tab="alerts" aria-selected="false" data-perm="settings"><svg class="ico"><use href="#i-bell"/></svg>Alerts</button>
+            <button type="button" role="tab" class="tab" data-sec-tab="server" aria-selected="false" data-perm="settings"><svg class="ico"><use href="#i-sliders"/></svg>Server</button>
+          </div>
+          <section class="settings-grid">
+            <div class="stack">
+              <article class="card theme-card" data-sec="look">
+                <header class="card-head"><div><h2>Theme</h2><p>Saved in this browser only, so everyone can pick their own</p></div></header>
+                <div class="pad">
+                  <div class="look-cards" role="radiogroup" aria-label="Theme">
+                    <button type="button" role="radio" class="look-card" data-look-pick="overgrown" aria-checked="true"><span class="look-swatch look-overgrown" aria-hidden="true"></span><strong>Overgrown</strong><small>Oak, birch and moss. Day and night.</small></button>
+                    <button type="button" role="radio" class="look-card" data-look-pick="nether" aria-checked="false"><span class="look-swatch look-nether" aria-hidden="true"></span><strong>Nether</strong><small>Netherrack, blackstone and lava.</small></button>
+                    <button type="button" role="radio" class="look-card" data-look-pick="end" aria-checked="false"><span class="look-swatch look-end" aria-hidden="true"></span><strong>End</strong><small>Purpur, end stone and the void.</small></button>
+                  </div>
+                  <div class="daynight-row" id="daynight-row">
+                    <span class="field-label">Overgrown at</span>
+                    <div class="segmented" role="radiogroup" aria-label="Day or night">
+                      <button type="button" role="radio" data-theme-pref="light" aria-checked="false"><svg class="ico"><use href="#i-sun"/></svg>Day</button>
+                      <button type="button" role="radio" data-theme-pref="dark" aria-checked="false"><svg class="ico"><use href="#i-moon"/></svg>Night</button>
+                      <button type="button" role="radio" data-theme-pref="system" aria-checked="true"><svg class="ico"><use href="#i-auto"/></svg>Match device</button>
+                    </div>
+                  </div>
+                </div>
+              </article>
+              <article class="card" data-sec="account">
+                <header class="card-head"><div><h2>My account</h2><p id="acct-sub">Change your password</p></div></header>
+                <form class="form pad" id="pw-form">
+                  <label class="field"><span>Current password</span><input class="input" type="password" id="pw-current" autocomplete="current-password" required></label>
+                  <label class="field"><span>New password (10+ characters)</span><input class="input" type="password" id="pw-new" autocomplete="new-password" minlength="10" required></label>
+                  <div class="btn-row"><button class="btn btn-primary btn-sm" type="submit">Change password</button></div>
+                </form>
+              </article>
+              <article class="card" id="limits" data-perm="settings" data-sec="server">
+                <header class="card-head"><div><h2>Resource limits</h2><p>So CPU and memory show against what Minecraft is allowed</p></div></header>
+                <form class="form pad" id="limits-form">
+                  <div class="form-2">
+                    <label class="field"><span>CPU cores</span><input class="input" type="number" min="0" step="0.5" id="limit-cores" placeholder="Auto"></label>
+                    <label class="field"><span>Memory (GB)</span><input class="input" type="number" min="0" step="0.5" id="limit-mem" placeholder="Auto"></label>
+                  </div>
+                  <p class="muted-note" id="limits-note">Leave empty to use the container's own limits.</p>
+                  <div class="btn-row"><button class="btn btn-primary btn-sm" type="submit">Save limits</button></div>
+                </form>
+              </article>
+              <article class="card" data-perm="settings" data-sec="alerts">
+                <header class="card-head"><div><h2>Discord alerts</h2><p>Post server events to a Discord channel</p></div></header>
+                <form class="form pad" id="discord-form">
+                  <label class="field"><span>Webhook URL <a class="help-link" href="https://support.discord.com/hc/en-us/articles/228383668" target="_blank" rel="noopener noreferrer">How to get one</a></span>
+                    <input class="input" id="dc-url" placeholder="https://discord.com/api/webhooks/…" autocomplete="off"></label>
+                  <div class="check-grid" id="dc-events"></div>
+                  <div class="form-2">
+                    <label class="field"><span>Memory alert at (%)</span><input class="input" type="number" min="50" max="100" id="dc-ram"></label>
+                    <label class="field"><span>Lag alert below TPS</span><input class="input" type="number" min="5" max="20" step="0.5" id="dc-tps"></label>
+                  </div>
+                  <div class="btn-row"><button class="btn btn-primary btn-sm" type="submit">Save</button><button class="btn btn-secondary btn-sm" type="button" id="dc-test">Send test message</button></div>
+                </form>
+              </article>
+              <article class="card" data-perm="settings" data-sec="people">
+                <header class="card-head"><div><h2>Join requests</h2><p>A public page where people ask to be whitelisted</p></div></header>
+                <form class="form pad" id="joins-form">
+                  <label class="switch-row"><span><strong>Accept requests</strong><small id="joins-link">Off. When on, anyone with the link can ask.</small></span><input type="checkbox" class="switch" id="joins-enabled"></label>
+                  <label class="field"><span>Message on the page</span><input class="input" id="joins-message" maxlength="300"></label>
+                  <label class="field"><span>Invite code (optional: only people you give it to can ask)</span>
+                    <span class="input-row"><input class="input" id="joins-code" maxlength="40" pattern="[A-Za-z0-9_\-]{3,40}" placeholder="No code" autocomplete="off"><button class="btn btn-secondary btn-sm" type="button" id="joins-newcode">New code</button></span></label>
+                  <div class="btn-row"><button class="btn btn-primary btn-sm" type="submit">Save</button></div>
+                </form>
+              </article>
+              <article class="card" data-perm="settings" data-sec="server">
+                <header class="card-head"><div><h2>Mod updates</h2><p>Check Modrinth for newer versions that work with this server</p></div></header>
+                <div class="form pad">
+                  <label class="switch-row"><span><strong>Check every day</strong><small>Posts to Discord when something new is out. Nothing installs by itself.</small></span><input type="checkbox" class="switch" id="mods-auto"></label>
+                </div>
+              </article>
+            </div>
+            <div class="stack">
+              <article class="card logo-card" data-perm="settings" data-sec="look">
+                <header class="card-head"><div><h2>Logo</h2><p>The picture in the top-left corner and on the sign-in page</p></div></header>
+                <div class="form pad">
+                  <div class="logo-pick">
+                    <div class="logo-preview" id="logo-preview"><svg class="logo logo-default"><use href="#i-logo"/></svg><img class="logo logo-custom" alt="Current logo" hidden></div>
+                    <p class="muted-note" id="logo-status">Using the built-in logo.</p>
+                  </div>
+                  <p class="muted-note">PNG, JPG, GIF or WebP up to 4 MB. Square pictures look best; it's shown small, and pixel art stays crisp.</p>
+                  <input type="file" id="logo-file" accept="image/png,image/jpeg,image/gif,image/webp" hidden>
+                  <div class="btn-row">
+                    <button class="btn btn-primary btn-sm" id="logo-upload" type="button">Upload a picture</button>
+                    <button class="btn btn-secondary btn-sm" id="logo-server" type="button">Use the server's icon</button>
+                    <button class="btn btn-secondary btn-sm" id="logo-reset" type="button" hidden>Back to the built-in logo</button>
+                  </div>
+                </div>
+              </article>
+              <article class="card icons-card" data-perm="settings" data-sec="look">
+                <header class="card-head"><div><h2>Item pictures</h2><p>Real item images in player inventories</p></div></header>
+                <div class="form pad">
+                  <p class="muted-note icons-status" id="icons-status">Checking…</p>
+                  <p class="muted-note">Modded items use the pictures inside each mod's own file automatically. Vanilla Minecraft items need Minecraft's textures, downloaded once (about 25 MB) from Mojang's official servers. Only the item and block pictures are kept.</p>
+                  <label class="check" id="icons-eula-row"><input type="checkbox" id="icons-eula"><span>I agree to the <a href="https://www.minecraft.net/en-us/eula" target="_blank" rel="noopener noreferrer">Minecraft EULA</a></span></label>
+                  <div class="btn-row"><button class="btn btn-primary btn-sm" id="icons-download" type="button">Download Minecraft item pictures</button><button class="btn btn-secondary btn-sm" id="icons-remove" type="button" hidden>Remove</button></div>
+                </div>
+              </article>
+              <article class="card" data-perm="users" data-sec="people">
+                <header class="card-head"><div><h2>Users</h2><p>Each person gets their own login</p></div></header>
+                <ul class="logtable" id="user-list"><li class="empty">Loading…</li></ul>
+                <form class="form pad add-user" id="user-form">
+                  <div class="form-3">
+                    <label class="field"><span>Username</span><input class="input" id="nu-name" required pattern="[A-Za-z0-9_.\-]{3,32}" autocomplete="off"></label>
+                    <label class="field"><span>Password (10+)</span><input class="input" id="nu-pass" type="password" minlength="10" required autocomplete="new-password"></label>
+                    <label class="field"><span>Role</span><select class="input select" id="nu-role"><option value="viewer">Viewer</option><option value="moderator">Moderator</option><option value="admin">Admin</option><option value="owner">Owner</option></select></label>
+                  </div>
+                  <div class="btn-row"><button class="btn btn-primary btn-sm" type="submit"><svg class="ico"><use href="#i-users"/></svg>Add user</button></div>
+                  <ul class="role-help">
+                    <li><b>Viewer</b> sees the pages; no buttons.</li>
+                    <li><b>Moderator</b> + kick, ban, whitelist, time/weather, broadcasts.</li>
+                    <li><b>Admin</b> + start/stop, console, mods, configs, schedules, backups.</li>
+                    <li><b>Owner</b> + everything, including users and access. Adjust any role in <b>Access</b> above.</li>
+                  </ul>
+                </form>
+              </article>
+              <article class="card" data-perm="console" data-sec="people">
+                <header class="card-head"><div><h2>Activity log</h2><p>Everything done through Blockwarden</p></div></header>
+                <ul class="logtable" id="audit-log"><li class="empty">Loading…</li></ul>
+              </article>
+            </div>
+          </section>
+          <article class="card access-card" data-perm="access" data-sec="people">
+            <header class="card-head"><div><h2>Access</h2><p>Choose which pages and buttons each role can use</p></div>
+              <div class="card-tools"><button type="button" class="btn btn-primary btn-sm" id="access-save" hidden><svg class="ico"><use href="#i-save"/></svg><span>Save changes</span></button></div></header>
+            <div class="access-wrap"><table class="access-table" id="access-table"><tbody><tr><td class="empty">Loading…</td></tr></tbody></table></div>
+            <p class="muted-note pad access-note">Owners can always do everything. Turning off a page also turns off the buttons on it. To give one person different access from their role, use <b>Access</b> next to their name under Portal users. Changes apply the next time they load the portal.</p>
+          </article>
+        </section>
+
+        <footer class="footer"><span id="footer-app">Blockwarden</span><span>Signed-in users only · <span id="footer-role"></span></span></footer>
+      </div>
+    </main>
+    <nav class="tabbar" id="tabbar" aria-label="Sections">
+      <a href="#overview" class="tabbar-link" data-nav="overview"><svg class="ico"><use href="#i-overview"/></svg><span>Home</span></a>
+      <a href="#console" class="tabbar-link" data-nav="console" data-perm="tab_console"><svg class="ico"><use href="#i-console"/></svg><span>Console</span></a>
+      <a href="#players" class="tabbar-link" data-nav="players" data-perm="tab_players"><svg class="ico"><use href="#i-players"/></svg><span>Players</span></a>
+      <a href="#mods" class="tabbar-link" data-nav="mods" data-perm="tab_mods"><svg class="ico"><use href="#i-mods"/></svg><span>Mods</span></a>
+      <button type="button" class="tabbar-link" id="tabbar-more" aria-haspopup="dialog"><svg class="ico"><use href="#i-more"/></svg><span>More</span><i class="tabbar-dot" id="tabbar-dot" hidden></i></button>
+    </nav>
+    <dialog class="more-sheet" id="more-sheet" aria-label="More sections">
+      <div class="more-grip" aria-hidden="true"></div>
+      <div class="more-grid">
+        <a href="#world" class="more-link" data-nav="world" data-perm="tab_world"><svg class="ico"><use href="#i-map"/></svg><span>World</span></a>
+        <a href="#performance" class="more-link" data-nav="performance" data-perm="tab_performance"><svg class="ico"><use href="#i-chart"/></svg><span>Performance</span></a>
+        <a href="#automation" class="more-link" data-nav="automation" data-perm="tab_automation"><svg class="ico"><use href="#i-calendar"/></svg><span>Automation</span></a>
+        <a href="#configs" class="more-link" data-nav="configs" data-perm="configs"><svg class="ico"><use href="#i-sliders"/></svg><span>Configs</span></a>
+        <a href="#crashes" class="more-link" data-nav="crashes" data-perm="tab_crashes"><svg class="ico"><use href="#i-alert"/></svg><span>Crashes</span><i class="more-badge" id="more-crash-badge" hidden>0</i></a>
+        <a href="#settings" class="more-link" data-nav="settings"><svg class="ico"><use href="#i-gear"/></svg><span>Settings</span></a>
+        <button type="button" class="more-link" id="more-theme"><svg class="ico"><use href="#i-auto"/></svg><span>Appearance</span></button>
+        <button type="button" class="more-link" id="more-style"><svg class="ico"><use href="#i-star"/></svg><span>Theme: Overgrown</span></button>
+      </div>
+      <div class="more-foot"><span id="more-me">Signed in</span><button type="button" class="btn btn-secondary btn-sm" id="more-logout"><svg class="ico"><use href="#i-logout"/></svg><span>Sign out</span></button></div>
+    </dialog>
+  </div>
+
+
+  <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+
+  <!-- Generic dialogs -->
+  <dialog id="confirm-dialog" class="dialog">
+    <form method="dialog">
+      <h3 id="confirm-title">Are you sure?</h3>
+      <p id="confirm-message"></p>
+      <label class="field confirm-field" id="confirm-field" hidden><span id="confirm-field-label">Reason</span><input class="input" id="confirm-input" maxlength="200"></label>
+      <div class="confirm-extra" id="confirm-extra"></div>
+      <div class="dialog-actions">
+        <button class="btn btn-secondary" value="cancel" id="confirm-cancel" formnovalidate>Cancel</button>
+        <button class="btn btn-primary" value="confirm" id="confirm-ok">Confirm</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="sheet" class="dialog sheet">
+    <div class="sheet-head"><h3 id="sheet-title">Details</h3><button type="button" class="btn btn-secondary btn-sm btn-icon" id="sheet-close" aria-label="Close"><svg class="ico"><use href="#i-x"/></svg></button></div>
+    <div class="sheet-body" id="sheet-body"></div>
+  </dialog>
+</body>
+</html>

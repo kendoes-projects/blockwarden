@@ -1,0 +1,96 @@
+# Blockwarden with Docker Compose.
+#
+#   1. cp .env.example .env   and fill it in
+#   2. mkdir -p minecraft-data blockwarden-config backups   (so they belong to you, not root)
+#   3. docker compose up -d --build    (or drop --build to pull the published images)
+#   4. docker compose exec blockwarden python -m app.cli adduser <your name>
+#   5. open http://<this machine>:8787
+#
+# Already have a Minecraft container? Use compose.existing.yml instead:
+#   docker compose -f compose.existing.yml up -d --build
+
+name: blockwarden
+
+services:
+  # ---------- an example Minecraft server (itzg/minecraft-server). Remove it to use your own. ----------
+  minecraft:
+    image: itzg/minecraft-server:java21
+    container_name: ${MC_CONTAINER:-minecraft}
+    environment:
+      EULA: "TRUE"
+      TYPE: ${MC_TYPE:-PAPER}            # VANILLA, PAPER, FABRIC, FORGE, NEOFORGE, QUILT, PURPUR ...
+      VERSION: ${MC_VERSION_WANTED:-LATEST}
+      MEMORY: ${MC_MEMORY:-4G}
+      ENABLE_RCON: "true"
+      RCON_PASSWORD: ${RCON_PASSWORD:?set RCON_PASSWORD in .env}
+      CREATE_CONSOLE_IN_PIPE: "true"     # lets Blockwarden read spark's reports
+      UID: ${PUID:-1000}
+      GID: ${PGID:-1000}
+    ports:
+      - "25565:25565"
+    volumes:
+      - ${MC_DATA:-./minecraft-data}:/data
+    restart: unless-stopped
+    networks: [minecraft]
+
+  # ---------- the helper: the only part with Docker access. It can start, stop and check ONE container. ----------
+  helper:
+    image: ${BW_REGISTRY:-ghcr.io/kendoes-projects}/blockwarden-helper:${BW_VERSION:-latest}
+    build: ../../helper
+    container_name: blockwarden-helper
+    environment:
+      CONTROL: docker
+      MC_CONTAINER: ${MC_CONTAINER:-minecraft}
+      PORTAL_CONTAINER: blockwarden
+      HELPER_CONTAINER: blockwarden-helper
+      AGENT_SOCKET: /run/blockwarden/agent.sock
+      SOCKET_OWNER: ${PUID:-1000}:${PGID:-1000}
+      AGENT_TOKEN: ${AGENT_TOKEN:?set AGENT_TOKEN in .env (40+ random characters)}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - helper-socket:/run/blockwarden
+    network_mode: none                   # no network at all: it only talks over the shared socket
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [CHOWN]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 64m
+    restart: unless-stopped
+
+  # ---------- the web app: no Docker access; sees only the server folder, its settings and backups ----------
+  blockwarden:
+    image: ${BW_REGISTRY:-ghcr.io/kendoes-projects}/blockwarden:${BW_VERSION:-latest}
+    build: ../../portal
+    container_name: blockwarden
+    user: "${PUID:-1000}:${PGID:-1000}"  # the same user that owns the Minecraft files
+    depends_on: [helper]
+    environment:
+      SERVER_NAME: ${SERVER_NAME:-My server}
+      PUBLIC_ADDRESS: ${PUBLIC_ADDRESS:-}
+      MC_CONTAINER: ${MC_CONTAINER:-minecraft}
+      AGENT_URL: unix:/run/blockwarden/agent.sock
+      AGENT_TOKEN: ${AGENT_TOKEN}
+      RCON_HOST: ${MC_CONTAINER:-minecraft}
+      TRUST_PROXY: ${TRUST_PROXY:-none}
+      TZ: ${TZ:-UTC}
+    ports:
+      - "${BW_PORT:-8787}:8787"
+    volumes:
+      - ${MC_DATA:-./minecraft-data}:/data
+      - ${BW_CONFIG:-./blockwarden-config}:/config
+      - ${BW_BACKUPS:-./backups}:/backups
+      - helper-socket:/run/blockwarden
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 1g
+    restart: unless-stopped
+    networks: [minecraft]
+
+volumes:
+  helper-socket:
+
+networks:
+  minecraft:
+    name: ${MC_NETWORK:-minecraft}

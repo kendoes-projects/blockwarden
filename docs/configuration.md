@@ -1,0 +1,73 @@
+# Configuration
+
+Blockwarden is set up with environment variables. The installers fill them in; this page is for
+changing them later or setting things up by hand. Most features (Discord alerts, backup schedules,
+role permissions, join requests) are set from the Settings and Automation pages instead and stored
+in Blockwarden's database.
+
+## Web app
+
+| Variable | Default | What it does |
+| --- | --- | --- |
+| `SERVER_NAME` | `My server` | Name shown in the panel, the join page and Discord alerts |
+| `PUBLIC_ADDRESS` | | What players type to join, e.g. `play.example.com`. Shown with a copy button |
+| `GAME_PORT` | from `server.properties` | The port players connect to, when it differs (port forwarding, Docker port mapping) |
+| `DATA_DIR` | `/data` | The Minecraft server folder |
+| `CONFIG_DIR` | `/config` | Blockwarden's database and settings |
+| `BACKUP_DIR` | `/backups` | World backups. Best on a different disk from the world |
+| `AGENT_URL` | `unix:/run/blockwarden/agent.sock` | How to reach the helper |
+| `AGENT_TOKEN` | | Secret shared with the helper, at least 32 characters |
+| `RCON_HOST` | the address the helper reports | Where to reach RCON. Set it when the server runs elsewhere |
+| `RCON_PORT` | from `server.properties` | |
+| `RCON_PASSWORD` | from `server.properties` | |
+| `TRUST_PROXY` | `none` | `cloudflare` or `proxy`; see [Docker](install-docker.md#behind-a-reverse-proxy-or-tunnel) |
+| `SESSION_DAYS` | `14` | How long a sign-in lasts |
+| `TZ` | `UTC` | Time zone for schedules and times shown |
+| `LOG_LEVEL` | `INFO` | |
+| `MODRINTH_API` | `https://api.modrinth.com/v2` | |
+
+### Server type
+
+Detected from the server folder (see [Server types](server-types.md)). Pin them when detection is
+wrong:
+
+| Variable | Example |
+| --- | --- |
+| `MC_LOADER` | `forge`, `neoforge`, `fabric`, `quilt`, `paper`, `purpur`, `folia`, `spigot`, `vanilla` |
+| `MC_VERSION` | `1.21.4` |
+| `LOADER_VERSION` | `21.4.140` |
+
+### Names used in messages
+
+The health page tells you what to type to fix things, so it needs the real names:
+
+| Variable | Default |
+| --- | --- |
+| `MC_CONTAINER` | `minecraft` (the systemd service name on plain Linux) |
+| `PORTAL_CONTAINER` | `blockwarden` |
+| `HELPER_CONTAINER` | `blockwarden-helper` |
+| `CONTROL` | `docker`, or `systemd` |
+
+### Storage health (optional)
+
+| Variable | What it does |
+| --- | --- |
+| `DATA_POOL`, `BACKUP_POOL` | Friendly names for the disks holding the world and the backups |
+| `DATA_FSID`, `BACKUP_FSID` | btrfs filesystem UUIDs, to watch metadata space |
+| `SYSFS_BTRFS` | Where `/sys/fs/btrfs` is mounted (read-only) inside the container |
+
+See [Storage health](storage.md).
+
+## Helper
+
+| Variable | Default | What it does |
+| --- | --- | --- |
+| `CONTROL` | `docker` | `docker` or `systemd` |
+| `MC_CONTAINER` / `MC_SERVICE` | | The one container or service it may control |
+| `AGENT_TOKEN` | | The shared secret; at least 32 characters |
+| `AGENT_SOCKET` | | Unix socket to listen on (recommended) |
+| `SOCKET_OWNER` | | `uid:gid` of the web app, which becomes the socket's owner |
+| `LISTEN_HOST`, `LISTEN_PORT` | `127.0.0.1`, `8080` | Only used without `AGENT_SOCKET` |
+| `DOCKER_SOCK` | `/var/run/docker.sock` | |
+| `EVENTS_FILE` | `/run/blockwarden/events.json` | Where it records unexpected stops |
+| `PORTAL_CONTAINER`, `HELPER_CONTAINER` | | Watched read-only so the health page can say when they stopped |

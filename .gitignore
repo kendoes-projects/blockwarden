@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.venv/
+*.egg-info/
+/dev-data/
+/dist/
+.env
+install.env
+node_modules/
+.events-test.json
+/install/docker/minecraft-data/
+/install/docker/blockwarden-config/
+/install/docker/backups/

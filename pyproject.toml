@@ -1,0 +1,31 @@
+[project]
+name = "blockwarden"
+version = "0.9.0"
+description = "A self-hosted web panel for running a Minecraft server: control, players, mods and plugins, backups, maps and health."
+license = "MIT"
+requires-python = ">=3.11"
+
+[tool.ruff]
+line-length = 140
+target-version = "py311"
+extend-exclude = ["tools"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "I", "UP", "S", "BLE"]
+ignore = [
+  "E501",    # long lines: some user-facing sentences read better unbroken
+  "S101",    # assert is fine in tests
+  "S110",    # try/except/pass is deliberate for best-effort cleanup
+  "S311",    # random is not used for security
+  "S603", "S607",  # the helper runs fixed systemctl/journalctl commands without a shell
+  "B008",    # FastAPI's Depends() in argument defaults is the framework's idiom
+  "UP017",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"*/tests/*" = ["S", "BLE"]
+
+[tool.pytest.ini_options]
+testpaths = ["portal/tests", "helper/tests"]
+pythonpath = ["portal", "helper"]
+asyncio_mode = "auto"

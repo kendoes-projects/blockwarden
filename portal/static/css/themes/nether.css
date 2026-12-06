@@ -1,0 +1,55 @@
+/* =====================================================================
+   Blockwarden theme · Nether
+   Netherrack underneath, blackstone panels, a nether-brick top bar with a lava seam,
+   crimson accents and a portal shimmer on the active page. Always dark.
+   ===================================================================== */
+:root[data-look="nether"] {
+  color-scheme: dark;
+  --bg: #3a1414;
+  --bg-tex: linear-gradient(rgba(20, 4, 4, .62), rgba(20, 4, 4, .62)), url(/api/block/netherrack.png);
+  --surface: #221617; --surface-2: #2c1c1d; --surface-head: transparent; --well: #170e0f;
+  --outline: #0a0404; --divider: #3d2526; --divider-hi: #4d2e2f;
+  --text: #f6e6e0; --text-2: #d3b2a8; --text-3: #b08f86; --link: #ffb36b;
+  --accent: #c2410c; --accent-hi: #dd5a1b; --accent-lo: #7c2606; --accent-text: #ffffff;
+  --btn: #4a2224; --btn-hover: #5d2b2d; --btn-lo: #1e0d0e; --btn-text: #f6e6e0;
+  --bevel-hi: rgba(255, 170, 120, .14); --bevel-lo: rgba(0, 0, 0, .5);
+  --input-bg: #170e0f; --input-border: #6e3432; --focus: #ffb347;
+  --warn: #ffcf5a; --warn-bg: #3b2a10; --warn-edge: #b8861f;
+  --ok: #8fe38f; --ok-bg: #16301a; --ok-edge: #3f8a3f;
+  --danger-text: #ff9a8a; --bad-bg: #431413; --bad-edge: #c0392b;
+  --info: #c5a8ff; --info-bg: #2a1a40; --info-edge: #7a4fc2;
+  --nav-bg: #160c0c; --nav-text: #f0d9d2; --nav-text-2: #c19a90; --nav-hover: #2c1515;
+  --nav-active: #3a1517; --nav-active-edge: #ff7a1a; --nav-active-text: #fff3e8;
+  --bar-bg: #2b1112; --bar-text: #fff0e8; --bar-text-2: #e0b5a8;
+  --term-bg: #120707;
+}
+:root[data-look="nether"] body { background-size: auto, 64px 64px; image-rendering: pixelated; }
+:root[data-look="nether"] .statusbar {
+  background: linear-gradient(rgba(30, 8, 9, .72), rgba(30, 8, 9, .72)), url(/api/block/nether_bricks.png) 0 0 / 48px 48px, var(--bar-bg);
+  image-rendering: pixelated; border-bottom: 0; padding-bottom: 16px;
+}
+:root[data-look="nether"] .statusbar > * { image-rendering: auto; }
+/* the lava seam */
+:root[data-look="nether"] .statusbar::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 6px; pointer-events: none;
+  background: linear-gradient(90deg, #ff6a00, #ffb000 20%, #ff4d00 40%, #ffcf3d 60%, #ff6a00 80%, #ffb000);
+  background-size: 300px 6px; animation: lava 9s linear infinite; box-shadow: 0 0 14px rgba(255, 106, 0, .55);
+}
+@keyframes lava { to { background-position: 300px 0; } }
+:root[data-look="nether"] .sidebar {
+  background: linear-gradient(rgba(14, 6, 6, .8), rgba(14, 6, 6, .8)), url(/api/block/polished_blackstone_bricks.png) 0 0 / 48px 48px, var(--nav-bg);
+  image-rendering: pixelated;
+}
+:root[data-look="nether"] .sidebar > * { image-rendering: auto; }
+/* the open page shimmers like a portal */
+:root[data-look="nether"] .nav-link.active {
+  background: linear-gradient(120deg, #3b0f5c, #5a1a8a 45%, #3b0f5c); background-size: 200% 100%; animation: portal 6s ease-in-out infinite alternate;
+  border-left-color: #c48bff;
+}
+:root[data-look="nether"] .nav-link.active .ico { color: #e3c6ff; }
+@keyframes portal { to { background-position: 100% 0; } }
+:root[data-look="nether"] .card, :root[data-look="nether"] .stat {
+  box-shadow: inset 0 -4px 0 #140a0a, 0 0 0 1px rgba(255, 110, 40, .08), 0 4px 0 rgba(0, 0, 0, .35);
+}
+:root[data-look="nether"] .tabbar { border-top-color: #ff7a1a; }
+:root[data-look="nether"] .login-screen { background: radial-gradient(ellipse at 50% 80%, rgba(255, 90, 0, .28), transparent 60%); }

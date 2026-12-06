@@ -1,0 +1,59 @@
+/* =====================================================================
+   Blockwarden theme · Overgrown (default)
+   Oak planks underneath, birch-paper cards, a mossy side menu and a grass edge along the
+   top bar. Day and Night. Block textures come from the Minecraft files Blockwarden downloads
+   (Settings → Item pictures); without them the same colours are used, just untextured.
+   ===================================================================== */
+:root[data-look="overgrown"] {
+  --bg: #7a5a34;
+  --bg-tex: linear-gradient(rgba(58, 38, 18, .42), rgba(58, 38, 18, .42)), url(/api/block/oak_planks.png);
+  --grass-1: #5d9c2f; --grass-2: #4c8526; --grass-3: #6db33a; --dirt: #79553a;
+}
+:root[data-look="overgrown"] body { background-size: auto, 64px 64px; image-rendering: pixelated; }
+:root[data-look="overgrown"] body > * { image-rendering: auto; }
+
+/* grass along the bottom of the top bar, with a few pixel vines hanging from it */
+:root[data-look="overgrown"] .statusbar { padding-bottom: 20px; border-bottom: 0; }
+:root[data-look="overgrown"] .statusbar::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 10px; pointer-events: none;
+  background: linear-gradient(90deg, var(--grass-1) 0 12.5%, var(--grass-2) 12.5% 25%, var(--grass-3) 25% 37.5%, var(--grass-1) 37.5% 50%,
+    var(--grass-2) 50% 62.5%, var(--grass-3) 62.5% 75%, var(--grass-1) 75% 87.5%, var(--grass-2) 87.5%) 0 0 / 64px 10px;
+}
+:root[data-look="overgrown"] .statusbar::before {
+  content: ""; position: absolute; top: 100%; left: 18%; width: 6px; height: 18px; pointer-events: none;
+  background: linear-gradient(180deg, var(--grass-2) 0 50%, var(--grass-1) 50% 70%, #e85b8a 70%);
+  box-shadow: 6px -8px 0 0 var(--grass-3), 56vw -4px 0 0 var(--grass-2), calc(56vw + 6px) -10px 0 0 var(--grass-1);
+}
+@media (max-width: 900px) { :root[data-look="overgrown"] .statusbar::before { display: none; } :root[data-look="overgrown"] .statusbar { padding-bottom: 16px; } }
+
+/* moss creeping over the top of the side menu */
+:root[data-look="overgrown"] .sidebar { box-shadow: inset -4px 0 0 rgba(0, 0, 0, .25); }
+:root[data-look="overgrown"] .sidebar::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 8px; pointer-events: none;
+  background: linear-gradient(90deg, var(--grass-2) 0 25%, var(--grass-1) 25% 50%, var(--grass-3) 50% 75%, var(--grass-2) 75%) 0 0 / 48px 8px;
+}
+
+/* cards: a thin moss line on the header of the first card on each page */
+:root[data-look="overgrown"] .page > .card:first-child, :root[data-look="overgrown"] .page > :first-child > .card:first-child {
+  border-top-color: var(--grass-2); box-shadow: inset 0 4px 0 var(--grass-3), inset 0 -4px 0 var(--divider), 0 4px 0 rgba(0, 0, 0, .18);
+}
+:root[data-look="overgrown"] .login-screen { background: radial-gradient(ellipse at 50% 30%, rgba(93, 156, 47, .25), transparent 60%); }
+
+/* ---------- night: dark oak and lanterns ---------- */
+:root[data-look="overgrown"][data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #2a1d12;
+  --bg-tex: linear-gradient(rgba(14, 9, 4, .7), rgba(14, 9, 4, .7)), url(/api/block/dark_oak_planks.png);
+  --surface: #2b2118; --surface-2: #34291e; --surface-head: transparent; --well: #1f1812;
+  --outline: #0e0a06; --divider: #3f3224; --divider-hi: #4c3d2c;
+  --text: #f1e8d4; --text-2: #c9b99b; --text-3: #a8987c; --link: #9fe07a;
+  --accent: #4c8a2a; --accent-hi: #5ea235; --accent-lo: #2f5a19; --accent-text: #ffffff;
+  --btn: #4a3a28; --btn-hover: #5a4832; --btn-lo: #241b12; --btn-text: #f1e8d4;
+  --bevel-hi: rgba(255, 255, 255, .12); --bevel-lo: rgba(0, 0, 0, .45);
+  --input-bg: #1f1812; --input-border: #6b553a;
+  --warn: #ffcf5a; --warn-bg: #3d3112; --warn-edge: #a88420;
+  --ok: #9fe07a; --ok-bg: #1f3317; --ok-edge: #4c8a2a;
+  --danger-text: #ff8e80; --bad-bg: #3d1712; --bad-edge: #b3352a;
+  --info: #9cc3ff; --info-bg: #17263b; --info-edge: #4a74ad;
+  --nav-bg: #141d0e; --bar-bg: #1a2812;
+}
