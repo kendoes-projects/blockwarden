@@ -37,7 +37,7 @@ def used_ports():
             rcon.add(int(spec["rcon_port"]))
         props = Path(s["data_dir"]) / "server.properties"
         try:
-            for line in props.read_text(errors="replace").splitlines():
+            for line in props.read_text("utf-8", "replace").splitlines():
                 k, _, v = line.partition("=")
                 if k.strip() == "server-port" and v.strip().isdigit():
                     game.add(int(v))

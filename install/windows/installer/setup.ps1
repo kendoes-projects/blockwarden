@@ -95,7 +95,7 @@ try {
     $launcher = Join-Path $AppDir "launcher.py"
     foreach ($t in @(@{ Name = "Blockwarden Helper"; What = "helper"; About = "Starts, stops and watches your Minecraft servers" },
                      @{ Name = "Blockwarden"; What = "web"; About = "Blockwarden's web page" })) {
-        $action = New-ScheduledTaskAction -Execute $PyW -Argument "`"$launcher`" `"$SettingsFile`" $($t.What)" -WorkingDirectory $AppDir
+        $action = New-ScheduledTaskAction -Execute $PyW -Argument "-X utf8 `"$launcher`" `"$SettingsFile`" $($t.What)" -WorkingDirectory $AppDir
         Register-ScheduledTask -TaskName $t.Name -Description $t.About -Action $action -Trigger (New-ScheduledTaskTrigger -AtStartup) `
             -Principal $principal -Settings $taskSettings | Out-Null
         Log "registered task $($t.Name)"

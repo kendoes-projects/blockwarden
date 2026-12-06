@@ -11,10 +11,10 @@ def test_config_paths_cannot_escape(bad, data_dir):
 
 def test_config_paths_allowed(data_dir):
     (data_dir / "config").mkdir(exist_ok=True)
-    (data_dir / "config" / "jei-server.toml").write_text("a = 1\n")
+    (data_dir / "config" / "jei-server.toml").write_text("a = 1\n", "utf-8")
     (data_dir / "plugins" / "Essentials").mkdir(parents=True, exist_ok=True)
-    (data_dir / "plugins" / "Essentials" / "config.yml").write_text("a: 1\n")
-    (data_dir / "spigot.yml").write_text("a: 1\n")
+    (data_dir / "plugins" / "Essentials" / "config.yml").write_text("a: 1\n", "utf-8")
+    (data_dir / "spigot.yml").write_text("a: 1\n", "utf-8")
     assert configs.resolve("config/jei-server.toml")[2] == "mods"
     assert configs.resolve("plugins/Essentials/config.yml")[2] == "plugins"
     assert configs.resolve("spigot.yml")[2] == "platform"

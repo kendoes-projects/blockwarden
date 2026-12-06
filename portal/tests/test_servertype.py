@@ -52,13 +52,13 @@ def test_quilt(server_folder):
     ("1.21.4-62-main@abc (MC: 1.21.4)", "paper", "1.21.4"),
 ])
 def test_paper_family(server_folder, current, loader, mc):
-    (server_folder / "version_history.json").write_text(json.dumps({"currentVersion": current}))
+    (server_folder / "version_history.json").write_text(json.dumps({"currentVersion": current}), "utf-8")
     d = servertype.detect(server_folder)
     assert (d["loader"], d["mc_version"]) == (loader, mc)
 
 
 def test_spigot(server_folder):
-    (server_folder / "spigot.yml").write_text("settings: {}\n")
+    (server_folder / "spigot.yml").write_text("settings: {}\n", "utf-8")
     assert servertype.detect(server_folder)["loader"] == "spigot"
 
 

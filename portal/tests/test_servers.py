@@ -83,7 +83,7 @@ def test_world_import_finds_the_world(tmp_path):
 
 def test_launch_args_from_forge_run_script(tmp_path, monkeypatch):
     monkeypatch.setattr(native.os, "name", "posix")
-    (tmp_path / "run.sh").write_text("#!/bin/sh\njava @user_jvm_args.txt @libraries/net/minecraftforge/forge/1.20.1-47.4.0/unix_args.txt \"$@\"\n")
+    (tmp_path / "run.sh").write_text("#!/bin/sh\njava @user_jvm_args.txt @libraries/net/minecraftforge/forge/1.20.1-47.4.0/unix_args.txt \"$@\"\n", "utf-8")
     args = native.launch_args(tmp_path, "forge", 6144)
     assert args[:2] == ["-Xms3072M", "-Xmx6144M"]
     assert args[-2:] == ["@libraries/net/minecraftforge/forge/1.20.1-47.4.0/unix_args.txt", "nogui"]
@@ -91,9 +91,9 @@ def test_launch_args_from_forge_run_script(tmp_path, monkeypatch):
 
 
 def test_properties_are_merged(tmp_path):
-    (tmp_path / "server.properties").write_text("#pack settings\nmotd=From the pack\nspawn-protection=0\n")
+    (tmp_path / "server.properties").write_text("#pack settings\nmotd=From the pack\nspawn-protection=0\n", "utf-8")
     native.write_properties(tmp_path, {"motd": "Mine", "server-port": 25570})
-    text = (tmp_path / "server.properties").read_text()
+    text = (tmp_path / "server.properties").read_text("utf-8")
     assert "motd=Mine" in text and "spawn-protection=0" in text and "server-port=25570" in text and "From the pack" not in text
 
 
@@ -144,7 +144,7 @@ def test_create_a_server_on_this_machine(monkeypatch):
     root = config.SERVERS_DIR
     java = root / ".blockwarden" / "java" / "21" / "bin" / "java"
     java.parent.mkdir(parents=True, exist_ok=True)
-    java.write_text(FAKE_SERVER)
+    java.write_text(FAKE_SERVER, "utf-8")
     java.chmod(0o755)
     monkeypatch.setattr(helper, "SERVERS_ROOT", str(root))
     monkeypatch.setattr(helper, "CONTROL", "process")
@@ -158,7 +158,7 @@ def test_create_a_server_on_this_machine(monkeypatch):
 
     async def fake_fetch(url, dest, hashes=None, **kw):
         dest.parent.mkdir(parents=True, exist_ok=True)
-        dest.write_text("jar")
+        dest.write_text("jar", "utf-8")
         return 3
 
     async def fake_ensure(major, log=None):
@@ -194,10 +194,10 @@ def test_create_a_server_on_this_machine(monkeypatch):
         slug, job = asyncio.run(go())
         assert job["status"] == "done", job["log"]
         folder = root / slug
-        props = (folder / "server.properties").read_text()
+        props = (folder / "server.properties").read_text("utf-8")
         assert "server-port=25570" in props and "gamemode=creative" in props and "enable-rcon=true" in props
-        assert "eula=true" in (folder / "eula.txt").read_text()
-        launch = json.loads((folder / "blockwarden-launch.json").read_text())
+        assert "eula=true" in (folder / "eula.txt").read_text("utf-8")
+        launch = json.loads((folder / "blockwarden-launch.json").read_text("utf-8"))
         assert launch["args"][:2] == ["-Xms1024M", "-Xmx2048M"] and launch["args"][-3:] == ["-jar", "server.jar", "nogui"]
         s = registry.get(slug)
         assert s["status"] == "ready" and s["target"] == slug and s["spec"]["game_port"] == 25570

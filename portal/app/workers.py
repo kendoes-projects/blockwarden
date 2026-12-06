@@ -57,6 +57,7 @@ class Worker:
     def env(self):
         s, spec = self.server, self.server.get("spec") or {}
         env = dict(os.environ)
+        env["PYTHONUTF8"] = "1"   # read and write text as UTF-8 on Windows too
         env.update({
             "DATA_DIR": s["data_dir"], "CONFIG_DIR": s["config_dir"], "BACKUP_DIR": s["backup_dir"],
             "SERVER_NAME": s["name"], "MC_CONTAINER": s["target"], "AGENT_TARGET": s["target"], "CONTROL": s["control"],
