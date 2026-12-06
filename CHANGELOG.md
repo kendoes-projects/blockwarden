@@ -7,8 +7,9 @@
   Optionally an existing world and starter mods or plugins. Java is matched and downloaded for you.
 - **Several servers in one Blockwarden**, with a switcher in the sidebar and an All servers page.
   Each server keeps its own settings, history and backups; accounts are shared.
-- **Windows support**: a native installer (no Docker needed) where the helper runs Java itself, and
-  instructions for Docker Desktop.
+- **Windows support**: a setup program (`Blockwarden-Setup.exe`, with its own Python), a PowerShell
+  installer for the same native setup where the helper runs Java itself, and instructions for Docker
+  Desktop.
 - The helper can now create and remove servers, always from a fixed, checked recipe, and gained a
   `process` mode with a real console and automatic restarts after a crash.
 - Docker Compose no longer bundles a Minecraft server: add one from the web page instead.

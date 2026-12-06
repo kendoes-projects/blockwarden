@@ -73,7 +73,10 @@ class Worker:
         return env
 
     def _cmd(self):
-        base = [sys.executable, "-m", "uvicorn", "app.main:app", "--no-server-header", "--no-access-log",
+        exe = sys.executable
+        if os.name == "nt" and Path(exe).name.lower() == "pythonw.exe":    # the Windows app runs windowless
+            exe = str(Path(exe).with_name("python.exe"))
+        base = [exe, "-m", "uvicorn", "app.main:app", "--no-server-header", "--no-access-log",
                 "--log-level", os.environ.get("WORKER_LOG_LEVEL", "warning"), "--timeout-graceful-shutdown", "10"]
         if USE_UDS:
             path = sock_dir() / f"{self.slug}.sock"
@@ -103,7 +106,15 @@ class Worker:
         self.client = self._make_client()
         # A plain Popen (not asyncio's) so it works with every event loop, including Windows' selector loop.
         flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
-        self.proc = subprocess.Popen(cmd, cwd=str(PORTAL_DIR), env=self.env(), creationflags=flags)
+        out = None
+        log_dir = os.environ.get("LOG_DIR")
+        if log_dir:                 # the Windows app has no console: each server's panel logs to a file
+            Path(log_dir).mkdir(parents=True, exist_ok=True)
+            out = open(Path(log_dir) / f"panel-{self.slug}.log", "ab")  # noqa: SIM115 - handed to the child
+        self.proc = subprocess.Popen(cmd, cwd=str(PORTAL_DIR), env=self.env(), creationflags=flags,
+                                     stdout=out, stderr=subprocess.STDOUT if out else None)
+        if out:
+            out.close()
         log.info("started the panel for %s (pid %s)", self.slug, self.proc.pid)
         self.task = asyncio.get_running_loop().create_task(self._watch())
 

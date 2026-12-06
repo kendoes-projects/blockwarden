@@ -66,7 +66,7 @@ Pick the one that matches your machine.
 
 | Your machine | Use | Guide |
 | --- | --- | --- |
-| Windows, no Docker | `install/windows/install.ps1` | [Windows](docs/install-windows.md) |
+| Windows | `Blockwarden-Setup.exe` from [Releases](https://github.com/kendoes-projects/blockwarden/releases/latest) | [Windows](docs/install-windows.md) |
 | Linux, no Docker | `install/linux/install.sh` | [Linux](docs/install-linux.md) |
 | Docker (Linux, Windows or Mac) | `install/docker/compose.yml` | [Docker](docs/install-docker.md) |
 | Docker, with a Minecraft container you already run | `install/docker/compose.existing.yml` | [Docker](docs/install-docker.md#an-existing-container) |

@@ -13,3 +13,5 @@ node_modules/
 /install/docker/minecraft-data/
 /install/docker/blockwarden-config/
 /install/docker/backups/
+/install/windows/installer/build/
+/install/windows/installer/Output/

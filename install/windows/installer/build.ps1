@@ -1,0 +1,86 @@
+<#
+  Builds Blockwarden-Setup-<version>.exe. Runs on GitHub's Windows machines (see
+  .github/workflows/windows-installer.yml), or on any Windows PC with Python 3.13 and Inno Setup 6:
+
+      powershell -ExecutionPolicy Bypass -File install\windows\installer\build.ps1
+
+  The setup program carries its own copy of Python (the official "embeddable" build from python.org)
+  with Blockwarden's packages, so the people installing it don't need Python.
+#>
+param(
+    [string]$PythonVersion = "",          # e.g. 3.13.9; default: the Python running this script, if python.org has its embeddable build
+    [string]$FallbackPython = "3.13.5"    # a 3.13 release known to have an embeddable build
+)
+$ErrorActionPreference = "Stop"
+$ProgressPreference = "SilentlyContinue"
+$Here = $PSScriptRoot
+$Root = (Resolve-Path (Join-Path $Here "..\..\..")).Path
+$Build = Join-Path $Here "build"
+$Out = Join-Path $Here "Output"
+
+$Version = (Select-String -Path (Join-Path $Root "portal\app\config.py") -Pattern '^APP_VERSION = "(.+)"').Matches[0].Groups[1].Value
+Write-Host "Building Blockwarden $Version"
+
+if (Test-Path $Build) { Remove-Item -Recurse -Force $Build }
+New-Item -ItemType Directory -Force -Path $Build, $Out | Out-Null
+
+# ---------- Python (embeddable) ----------
+if (-not $PythonVersion) { $PythonVersion = (python -c "import platform; print(platform.python_version())").Trim() }
+$zip = Join-Path $env:TEMP "python-embed.zip"
+$got = $false
+foreach ($v in @($PythonVersion, $FallbackPython)) {
+    $url = "https://www.python.org/ftp/python/$v/python-$v-embed-amd64.zip"
+    try { Invoke-WebRequest -Uri $url -OutFile $zip -UseBasicParsing; $PythonVersion = $v; $got = $true; break }
+    catch { Write-Host "No embeddable Python at $url" }
+}
+if (-not $got) { throw "Couldn't download an embeddable Python." }
+$Py = Join-Path $Build "python"
+Expand-Archive -Path $zip -DestinationPath $Py -Force
+Write-Host "Python $PythonVersion"
+$tag = ($PythonVersion.Split(".")[0..1] -join "")          # 3.13.5 -> 313
+# The embeddable build ignores PYTHONPATH and the current folder; list what it may import from:
+# its own files, the packages below, and the install folder (for Blockwarden's "app" package).
+Set-Content -Encoding ASCII (Join-Path $Py "python$tag._pth") @"
+python$tag.zip
+.
+Lib\site-packages
+..
+import site
+"@
+
+# ---------- packages ----------
+$site = Join-Path $Py "Lib\site-packages"
+New-Item -ItemType Directory -Force -Path $site | Out-Null
+$short = ($PythonVersion.Split(".")[0..1] -join ".")
+python -m pip install --disable-pip-version-check --no-compile --only-binary=:all: --platform win_amd64 `
+    --python-version $short --implementation cp --target $site -r (Join-Path $Root "portal\requirements.txt")
+if ($LASTEXITCODE -ne 0) { throw "pip failed" }
+
+# ---------- Blockwarden ----------
+Copy-Item -Recurse (Join-Path $Root "portal\app") (Join-Path $Build "app")
+Copy-Item -Recurse (Join-Path $Root "portal\static") (Join-Path $Build "static")
+New-Item -ItemType Directory -Force -Path (Join-Path $Build "helper") | Out-Null
+Copy-Item (Join-Path $Root "helper\helper.py") (Join-Path $Build "helper\helper.py")
+Copy-Item (Join-Path $Root "LICENSE") (Join-Path $Build "LICENSE.txt")
+Get-ChildItem -Path $Build -Recurse -Directory -Filter "__pycache__" | Remove-Item -Recurse -Force
+Get-ChildItem -Path $Build -Recurse -Directory -Filter "tests" | Where-Object { $_.FullName -like "*\app\*" } | Remove-Item -Recurse -Force
+
+# ---------- quick check: the bundled Python can load Blockwarden ----------
+$env:CONFIG_DIR = Join-Path $env:TEMP "bw-build-check"
+New-Item -ItemType Directory -Force -Path $env:CONFIG_DIR | Out-Null
+Push-Location $Build
+& (Join-Path $Py "python.exe") -c "import app.hub, app.main, uvicorn, numpy, PIL; print('imports ok')"
+$ok = $LASTEXITCODE
+Pop-Location
+if ($ok -ne 0) { throw "The bundled Python couldn't load Blockwarden." }
+
+# ---------- the setup program ----------
+$iscc = @("${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+if (-not $iscc) {
+    Write-Host "Installing Inno Setup"
+    choco install innosetup --no-progress -y | Out-Null
+    $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+}
+& $iscc "/DAppVersion=$Version" "/DBuildDir=$Build" "/O$Out" (Join-Path $Here "blockwarden.iss")
+if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed" }
+Get-ChildItem $Out
