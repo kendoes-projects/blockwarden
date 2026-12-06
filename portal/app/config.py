@@ -61,6 +61,6 @@ def helper_start_command():
     return f"docker start {HELPER_CONTAINER}"
 
 MODRINTH_API = _env("MODRINTH_API", "https://api.modrinth.com/v2").rstrip("/")
-USER_AGENT = f"blockwarden/{APP_VERSION} (self-hosted Minecraft server manager; github.com/kendoes-projects/Minecraft-server-Buddy)"
+USER_AGENT = f"blockwarden/{APP_VERSION} (self-hosted Minecraft server manager; github.com/kendoes-projects/blockwarden)"
 
 CONFIG_DIR.mkdir(parents=True, exist_ok=True)

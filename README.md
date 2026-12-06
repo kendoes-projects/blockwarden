@@ -70,7 +70,7 @@ Pick the one that matches how your server runs.
 The quickest start, with a fresh Paper server included:
 
 ```sh
-git clone https://github.com/kendoes-projects/Minecraft-server-Buddy blockwarden && cd blockwarden/install/docker
+git clone https://github.com/kendoes-projects/blockwarden && cd blockwarden/install/docker
 cp .env.example .env          # set RCON_PASSWORD and AGENT_TOKEN (openssl rand -hex 24)
 mkdir -p minecraft-data blockwarden-config backups
 docker compose up -d --build
