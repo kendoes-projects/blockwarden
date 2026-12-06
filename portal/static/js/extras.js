@@ -362,6 +362,7 @@
   function syncLookCards() {
     $$('[data-look-pick]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.lookPick === lookPref)));
     $$('[data-theme-pref]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.themePref === themePref)));
+    $$('[data-deco-pref]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.decoPref === decoPref)));
     const row = $('daynight-row'); if (row) row.hidden = lookPref !== 'overgrown';
   }
   function openSettingsAnchor() {
@@ -378,7 +379,9 @@
     $$('[data-sec-tab]').forEach((t) => t.addEventListener('click', () => setSec(t.dataset.secTab)));
     $$('[data-look-pick]').forEach((b) => b.addEventListener('click', () => setStylePref(b.dataset.lookPick)));
     $$('[data-theme-pref]').forEach((b) => b.addEventListener('click', () => setThemePref(b.dataset.themePref)));
+    $$('[data-deco-pref]').forEach((b) => b.addEventListener('click', () => setDecoPref(b.dataset.decoPref)));
     App.on('style', syncLookCards);
+    App.on('deco', syncLookCards);
     App.on('theme', syncLookCards);
     syncLookCards();
     $('health-refresh').addEventListener('click', (e) => withLoading(e.currentTarget, () => loadHealth(true)));

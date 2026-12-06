@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="/static/css/themes/overgrown.css?v=100">
   <link rel="stylesheet" href="/static/css/themes/nether.css?v=100">
   <link rel="stylesheet" href="/static/css/themes/end.css?v=100">
+  <link rel="stylesheet" href="/static/css/deco.css?v=100">
   <script defer src="/static/js/core.js?v=100"></script>
   <script defer src="/static/js/overview.js?v=100"></script>
   <script defer src="/static/js/console.js?v=100"></script>
@@ -697,6 +698,15 @@
                       <button type="button" role="radio" data-theme-pref="dark" aria-checked="false"><svg class="ico"><use href="#i-moon"/></svg>Night</button>
                       <button type="button" role="radio" data-theme-pref="system" aria-checked="true"><svg class="ico"><use href="#i-auto"/></svg>Match device</button>
                     </div>
+                  </div>
+                  <div class="daynight-row">
+                    <span class="field-label">Decorations</span>
+                    <div class="segmented" role="radiogroup" aria-label="Decorations">
+                      <button type="button" role="radio" data-deco-pref="auto" aria-checked="true">Automatic</button>
+                      <button type="button" role="radio" data-deco-pref="full" aria-checked="false">Full</button>
+                      <button type="button" role="radio" data-deco-pref="simple" aria-checked="false">Simple</button>
+                    </div>
+                    <small class="muted-note deco-note">Full adds block frames, vines and scenery. Automatic uses Full on bigger screens and Simple on phones.</small>
                   </div>
                 </div>
               </article>

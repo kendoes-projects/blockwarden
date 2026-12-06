@@ -434,6 +434,7 @@ input[type="checkbox"], input[type="radio"] { width: 18px; height: 18px; accent-
 .look-nether { background: linear-gradient(180deg, #2b1112 0 26%, #ff7a1a 26% 32%, #221617 32% 100%); }
 .look-end { background: radial-gradient(1px 1px at 30% 60%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 70% 80%, #fff 50%, transparent 51%), linear-gradient(180deg, #2a1f38 0 26%, #3fd0a0 26% 31%, #0b0812 31% 100%); }
 .daynight-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 14px; }
+.deco-note { flex-basis: 100%; }
 @media (max-width: 560px) { .look-cards { grid-template-columns: minmax(0, 1fr); } .look-card { grid-template-columns: 64px 1fr; align-items: center; column-gap: 12px; } .look-swatch { grid-row: span 2; height: 44px; margin: 0; } }
 .footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; padding: 8px 2px 0; font-size: 13px; color: var(--bar-text-2); }
 :root[data-look="overgrown"][data-theme="light"] .footer { color: #f3ead3; }

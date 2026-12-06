@@ -40,14 +40,19 @@ every change so a bad edit can be rolled back.
 Three looks, chosen per browser under Settings → Theme. Overgrown has a day and a night version
 (or follows the system); Nether and End are always dark.
 
+Each look comes with full decorations: block-textured frames, moss, vines and chorus growing over
+the panels, glowstone and ender-eye corners, a nether-portal top bar, lava along the window and
+pixel lettering throughout. Switch them to Simple under Settings → Theme → Decorations for a
+calmer panel. On Automatic (the default) phones get Simple and bigger screens get Full.
+
 | Overgrown at night | Nether | End |
 | --- | --- | --- |
 | ![](docs/screenshots/overgrown-night-players.webp) | ![](docs/screenshots/nether-players.webp) | ![](docs/screenshots/end-mods.webp) |
 
 <img src="docs/screenshots/phone-overview.webp" alt="Overview on a phone" width="260" align="right">
 
-On phones the sidebar becomes a bottom tab bar, pages stack into one column, and heavy decoration
-is dropped so pages stay quick.
+On phones the sidebar becomes a bottom tab bar and pages stack into one column. Decorations are
+off by default there to keep pages quick, and can be turned on.
 
 <br clear="right">
 

@@ -8,7 +8,8 @@ The first public release.
   detected from the server folder.
 - Three installs: Docker Compose (with or without a bundled itzg server), Unraid, and plain Linux
   with systemd.
-- Three themes: Overgrown (day and night), Nether and End, with a lighter layout on phones.
+- Three themes: Overgrown (day and night), Nether and End, each with full decorations (block frames,
+  hanging growth, animated portals and lava, pixel lettering) or a Simple mode, chosen per browser.
 - Server control, live console, performance history, lag finder, spark profiles and crash reports.
 - Verified world backups with retention, whole-world and per-region restore.
 - Mods and plugins from Modrinth with dependency checks, update checks and a restore bin.

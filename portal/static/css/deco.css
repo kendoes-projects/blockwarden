@@ -1,0 +1,315 @@
+/* =====================================================================
+   Blockwarden · full decorations
+   Applies when <html data-deco="full"> (Settings → Theme → Decorations). Each theme sets the
+   --d-* values below; the shared rules turn them into block frames, things growing over the
+   panels, textured buttons and scenery around the window. Block textures come from the
+   Minecraft files Blockwarden downloads (Settings → Item pictures); the hand-drawn pictures in
+   img/deco/ sit underneath, so the look holds up before those are downloaded.
+   ===================================================================== */
+
+/* ---------------------------------------------------------------- shared */
+:root[data-deco="full"] body { font-family: var(--font-pixel); font-size-adjust: ex-height .58; letter-spacing: .01em; }
+:root[data-deco="full"] :is(h1, h2, h3, h4, .btn, .ghost-btn, .select, .nav-link, .stat-value, .stat-label, .tile strong, .num, .badge, .brand-name, .sb-title, .sb-name, .tab, .segmented button, .toast-title, code, .code, .mono, textarea) { font-size-adjust: none; }
+:root[data-deco="full"] :is(code, .code, .mono, textarea.code, .terminal, .console-out) { font-family: var(--mono); letter-spacing: 0; }
+
+/* block frames around panels */
+:root[data-deco="full"] :is(.card, .stat, .login-card, .dialog, .sheet) {
+  border: var(--d-bw) solid transparent;
+  background: var(--d-inner), var(--d-frame-1);
+  box-shadow: 0 0 0 2px var(--d-edge), 0 6px 0 2px rgba(0, 0, 0, .32), var(--d-glow, 0 0 0 transparent);
+  image-rendering: pixelated;
+}
+:root[data-deco="full"] :is(.card, .stat, .login-card, .dialog, .sheet) > * { image-rendering: auto; }
+:root[data-deco="full"] .card:nth-of-type(2n), :root[data-deco="full"] .stat:nth-child(2n) { background: var(--d-inner), var(--d-frame-2); }
+:root[data-deco="full"] .card:nth-of-type(3n) { background: var(--d-inner), var(--d-frame-3); }
+:root[data-deco="full"] .card:nth-of-type(2n) { box-shadow: 0 0 0 2px var(--d-edge), 0 6px 0 2px rgba(0, 0, 0, .32), var(--d-glow-2, 0 0 0 transparent); }
+:root[data-deco="full"] .login-card, :root[data-deco="full"] .dialog, :root[data-deco="full"] .sheet { background: var(--d-inner), var(--d-frame-login); }
+:root[data-deco="full"] .card { padding-bottom: 12px; }
+:root[data-deco="full"] .stat { padding-bottom: 20px; }
+
+/* corner pieces */
+:root[data-deco="full"] :is(.card, .stat, .login-card)::after {
+  content: ""; position: absolute; inset: calc(-1 * var(--d-bw)); z-index: 2; pointer-events: none; image-rendering: pixelated;
+  background: var(--d-studs); filter: var(--d-stud-glow, none);
+}
+
+/* things growing over the panels (they never take clicks) */
+:root[data-deco="full"] :is(.card, .stat, .login-card)::before {
+  content: ""; position: absolute; inset: calc(-1 * var(--d-bw) - 6px) calc(-1 * var(--d-bw) - 4px) calc(-1 * var(--d-bw)); z-index: 3;
+  pointer-events: none; image-rendering: pixelated; background: var(--d-hang-card-1);
+}
+:root[data-deco="full"] .card:nth-of-type(2n)::before { background: var(--d-hang-card-2); }
+:root[data-deco="full"] .card:nth-of-type(3n)::before { background: var(--d-hang-card-3); }
+:root[data-deco="full"] .stat::before { background: var(--d-hang-stat-1); }
+:root[data-deco="full"] .stat:nth-child(2n)::before { background: var(--d-hang-stat-2); }
+:root[data-deco="full"] .login-card::before { background: var(--d-hang-login); }
+:root[data-deco="full"] .login-card { position: relative; padding-top: 34px; padding-bottom: 30px; }
+
+/* the top bar: growth hanging below it, the page name on a banner */
+:root[data-deco="full"] .statusbar::before {
+  content: ""; position: absolute; top: 100%; left: 0; right: 0; height: 60px; width: auto; box-shadow: none; pointer-events: none;
+  image-rendering: pixelated; background: var(--d-hang-bar);
+}
+:root[data-deco="full"] .sb-title { padding: 6px 22px 8px; background: var(--d-banner); color: var(--d-banner-text);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 50%, 100% 100%, 0 100%, 12px 50%);
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, .18), inset 0 -4px 0 rgba(0, 0, 0, .3); text-shadow: 2px 2px 0 rgba(0, 0, 0, .45); image-rendering: pixelated; }
+
+/* the side menu: a framed edge with growth over it */
+:root[data-deco="full"] .sidebar { box-shadow: inset calc(-1 * var(--d-bw)) 0 0 var(--d-side-edge), inset calc(-1 * var(--d-bw) - 2px) 0 0 var(--d-edge); }
+:root[data-deco="full"] .sidebar::before {
+  content: ""; position: absolute; inset: 0; height: auto; pointer-events: none; z-index: 1; image-rendering: pixelated; background: var(--d-hang-side);
+}
+:root[data-deco="full"] .sidebar > * { position: relative; z-index: 2; }
+
+/* card titles are little signs */
+:root[data-deco="full"] .card-head h2 { display: inline-flex; padding: 4px 10px 5px; background: var(--d-plaque); color: var(--d-plaque-text);
+  border: 2px solid var(--d-plaque-rim); box-shadow: 0 0 0 2px var(--d-edge), inset 0 -2px 0 rgba(0, 0, 0, .15); text-shadow: var(--d-plaque-shadow, none); image-rendering: pixelated; }
+:root[data-deco="full"] .card-head h2 > * { image-rendering: auto; }
+
+/* buttons are blocks: an outline, a bevel and a texture */
+:root[data-deco="full"] .btn, :root[data-deco="full"] .qa { border: 2px solid var(--d-edge); box-shadow: inset 2px 2px 0 rgba(255, 255, 255, .3), inset -2px -3px 0 rgba(0, 0, 0, .3); image-rendering: pixelated; }
+:root[data-deco="full"] :is(.btn:not(.btn-primary):not(.btn-danger):not(.btn-danger-solid), .qa):not(:disabled) { background: var(--d-btn); color: var(--d-btn-text); text-shadow: var(--d-btn-shadow, none); }
+:root[data-deco="full"] .btn-primary:not(:disabled) { background: var(--d-primary); color: var(--d-primary-text, #fff); text-shadow: 2px 2px 0 rgba(0, 0, 0, .4); animation: var(--d-primary-anim, none); }
+:root[data-deco="full"] :is(.btn-danger, .btn-danger-solid):not(:disabled) { background: var(--d-danger); color: #fff; text-shadow: 1px 1px 0 rgba(0, 0, 0, .5); }
+:root[data-deco="full"] .btn:hover:not(:disabled), :root[data-deco="full"] .qa:hover:not(:disabled) { outline: 2px solid #fff; outline-offset: -4px; }
+:root[data-deco="full"] .btn:active:not(:disabled), :root[data-deco="full"] .qa:active:not(:disabled) { box-shadow: inset 2px 3px 0 rgba(0, 0, 0, .35); }
+:root[data-deco="full"] .qa:nth-child(3n+1):not(:disabled) { background: var(--d-tuft) right -2px top -3px / 36px 21px no-repeat, var(--d-btn); }
+
+/* the open page in the menu, tabs and switchers */
+:root[data-deco="full"] .nav-link { border: 2px solid transparent; border-left-width: 2px; }
+:root[data-deco="full"] .nav-link.active, :root[data-deco="full"] .nav-link[aria-current="page"] { background: var(--d-nav-on); color: #fff; border-color: #000;
+  box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 4px rgba(0, 0, 0, .35); text-shadow: 1px 1px 0 rgba(0, 0, 0, .55); animation: var(--d-nav-anim, none); image-rendering: pixelated; }
+:root[data-deco="full"] .nav-link.active .ico { color: var(--d-nav-on-ico, #fff); }
+:root[data-deco="full"] :is(.segmented, .tabs) { gap: 4px; padding: 4px; background: rgba(0, 0, 0, .45); border: 2px solid var(--d-edge); box-shadow: inset 2px 2px 0 rgba(0, 0, 0, .35); }
+:root[data-deco="full"] .segmented button + button { border-left: 2px solid var(--d-edge); }
+:root[data-deco="full"] :is(.segmented button, .tab) { background: var(--d-tab); color: var(--d-tab-text); border: 2px solid var(--d-edge);
+  box-shadow: inset 2px 2px 0 rgba(255, 255, 255, .15), inset -2px -2px 0 rgba(0, 0, 0, .3); text-shadow: 1px 1px 0 rgba(0, 0, 0, .45); image-rendering: pixelated; }
+:root[data-deco="full"] :is(.segmented [aria-checked="true"], .segmented [aria-pressed="true"], .tab[aria-selected="true"], .tab.active) {
+  background: var(--d-tab-on); color: var(--d-tab-on-text); text-shadow: var(--d-tab-on-shadow, none); box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 4px rgba(0, 0, 0, .25); }
+
+/* Minecraft text boxes: black, a grey rim, white text */
+:root[data-deco="full"] :is(.input, .select, textarea.input, .search input) { background-color: #0d0a07; border: 2px solid #a0a0a0; color: #f2f2f2; box-shadow: 0 0 0 2px #000; }
+:root[data-deco="full"] :is(.input, .select, .search input):hover { border-color: #c8c8c8; }
+:root[data-deco="full"] :is(.input, .select, textarea.input, .search input):focus { border-color: #fff; box-shadow: 0 0 0 2px #000; }
+:root[data-deco="full"] :is(.input, .search input)::placeholder { color: #8a8a8a; }
+:root[data-deco="full"] .select option { background: #1d140c; color: #f2f2f2; }
+:root[data-deco="full"] .look-row .select { background-color: #0d0a07; border-color: #a0a0a0; }
+
+/* switches are levers: grey knob, lit when on */
+:root[data-deco="full"] .switch { border: 2px solid var(--d-edge); background: #3a2f28; box-shadow: inset 2px 2px 0 rgba(0, 0, 0, .35); }
+:root[data-deco="full"] .switch::after { background: linear-gradient(#e2e2e2, #b8b8b8); box-shadow: inset -2px -2px 0 #7a7a7a, inset 2px 2px 0 #fff, 0 0 0 1px #000; }
+:root[data-deco="full"] .switch:checked { background: var(--d-switch-on); box-shadow: inset 2px 2px 0 rgba(0, 0, 0, .35), var(--d-switch-glow, 0 0 0 transparent); }
+
+/* badges in chat colours; toasts like "Advancement Made!" */
+:root[data-deco="full"] .badge { background: #1e1610; color: #e0e0e0; border: 2px solid #000; box-shadow: inset 0 0 0 1px #5a4a3a; text-shadow: 1px 1px 0 #000; }
+:root[data-deco="full"] .badge[data-tone="ok"] { color: #55ff55; }
+:root[data-deco="full"] .badge[data-tone="bad"], :root[data-deco="full"] .badge[data-tone="off"] { color: #ff5555; }
+:root[data-deco="full"] .badge[data-tone="warn"], :root[data-deco="full"] .badge[data-tone="pending"] { color: #ffff55; }
+:root[data-deco="full"] .toast { background: #212121; box-shadow: inset 0 0 0 2px #555, inset 0 0 0 4px #000, 0 6px 0 rgba(0, 0, 0, .35); }
+:root[data-deco="full"] .toast-title { color: #ffff55; }
+
+/* bars fill with the theme's material */
+:root[data-deco="full"] .meter > div { background: var(--d-meter); image-rendering: pixelated; box-shadow: var(--d-meter-glow, inset 0 -3px 0 rgba(0, 0, 0, .2)); }
+
+/* scenery around the window (behind everything) */
+:root[data-deco="full"] body::before, :root[data-deco="full"] body::after { content: ""; position: fixed; z-index: -1; pointer-events: none; image-rendering: pixelated; }
+:root[data-deco="full"] body::before { left: 0; right: 0; bottom: 0; height: var(--d-ground-h, 48px); background: var(--d-ground); opacity: var(--d-ground-op, 1); animation: var(--d-ground-anim, none); }
+:root[data-deco="full"] body::after { inset: 0; background: var(--d-scenery, none); opacity: var(--d-scenery-op, 1); animation: var(--d-scenery-anim, none); }
+
+/* phones: the same look, lighter */
+@media (max-width: 900px) {
+  :root[data-deco="full"] { --d-bw: 6px !important; }
+  :root[data-deco="full"] .statusbar::before, :root[data-deco="full"] body::before, :root[data-deco="full"] body::after { display: none; }
+  :root[data-deco="full"] :is(.card, .card:nth-of-type(2n), .card:nth-of-type(3n))::before { background: var(--d-hang-phone); }
+  :root[data-deco="full"] :is(.stat, .stat:nth-child(2n))::before { background: var(--d-hang-phone-stat); }
+  :root[data-deco="full"] .main { margin-right: 0 !important; }
+}
+
+/* ---------------------------------------------------------------- Overgrown: oak frames, moss, vines and grass */
+:root[data-deco="full"][data-look="overgrown"] {
+  --d-bw: 8px; --d-edge: #24140a; --d-side-edge: #7a4a26;
+  --d-wood: repeating-linear-gradient(90deg, #7a4a26 0 14px, #6a3f1f 14px 15px, #a8713f 15px 16px, #7a4a26 16px 30px, #84522b 30px 44px, #6a3f1f 44px 45px);
+  --d-inner: linear-gradient(var(--surface), var(--surface)) padding-box;
+  --d-frame-1: url(/static/img/deco/overgrown/speckle.png) 0 0 / 72px 72px border-box, var(--d-wood) border-box;
+  --d-frame-2: url(/static/img/deco/overgrown/speckle.png) 36px 12px / 72px 72px border-box, var(--d-wood) border-box;
+  --d-frame-3: var(--d-frame-1); --d-frame-login: var(--d-frame-1);
+  --d-stud: radial-gradient(circle at 50% 50%, #fff3c4 0 1.5px, #f2c14e 2px 3.5px, #8a5a0e 4px 5px, transparent 5.5px);
+  --d-studs: var(--d-stud) 0 0 / 12px 12px no-repeat, var(--d-stud) 100% 0 / 12px 12px no-repeat, var(--d-stud) 0 100% / 12px 12px no-repeat, var(--d-stud) 100% 100% / 12px 12px no-repeat;
+  --d-hang-card-1: url(/static/img/deco/overgrown/moss-c.png) 40% 0 / 168px 51px no-repeat, url(/static/img/deco/overgrown/moss-s.png) 18px 2px / 96px 36px no-repeat,
+    url(/static/img/deco/overgrown/vine1.png) 2px 14px / 30px 216px no-repeat, url(/static/img/deco/overgrown/bush2.png) right 8px bottom 0 / 60px 39px no-repeat,
+    url(/static/img/deco/overgrown/grass.png) 0 100% / 96px 22px repeat-x;
+  --d-hang-card-2: url(/static/img/deco/overgrown/moss-d.png) 62% 0 / 216px 54px no-repeat, url(/static/img/deco/overgrown/vine2.png) right 2px top 16px / 30px 216px no-repeat,
+    url(/static/img/deco/overgrown/bush1.png) left 2px bottom 0 / 78px 48px no-repeat, url(/static/img/deco/overgrown/grass.png) 0 100% / 96px 22px repeat-x;
+  --d-hang-card-3: url(/static/img/deco/overgrown/moss-c.png) 40% 0 / 168px 51px no-repeat, url(/static/img/deco/overgrown/moss-s.png) right 20px top 2px / 96px 36px no-repeat,
+    url(/static/img/deco/overgrown/vine3.png) right 2px top 10px / 30px 168px no-repeat, url(/static/img/deco/overgrown/bush1.png) left 2px bottom 0 / 78px 48px no-repeat,
+    url(/static/img/deco/overgrown/bush2.png) right 8px bottom 0 / 60px 39px no-repeat, url(/static/img/deco/overgrown/grass.png) 0 100% / 96px 22px repeat-x;
+  --d-hang-stat-1: url(/static/img/deco/overgrown/flowers.png) 0 0 / 42px 42px no-repeat, url(/static/img/deco/overgrown/moss-s.png) 55% 2px / 96px 36px no-repeat,
+    url(/static/img/deco/overgrown/bush2.png) right 8px bottom 0 / 60px 39px no-repeat, url(/static/img/deco/overgrown/grass.png) 0 100% / 96px 22px repeat-x;
+  --d-hang-stat-2: url(/static/img/deco/overgrown/moss-s.png) 25% 2px / 96px 36px no-repeat, url(/static/img/deco/overgrown/bush1.png) left 2px bottom 0 / 78px 48px no-repeat,
+    url(/static/img/deco/overgrown/grass.png) 0 100% / 96px 22px repeat-x;
+  --d-hang-login: url(/static/img/deco/overgrown/moss-c.png) 50% 0 / 168px 51px no-repeat, url(/static/img/deco/overgrown/vine1.png) 2px 14px / 30px 216px no-repeat,
+    url(/static/img/deco/overgrown/vine3.png) right 2px top 10px / 30px 168px no-repeat, url(/static/img/deco/overgrown/bush1.png) left 2px bottom 0 / 78px 48px no-repeat,
+    url(/static/img/deco/overgrown/bush2.png) right 8px bottom 0 / 60px 39px no-repeat, url(/static/img/deco/overgrown/grass.png) 0 100% / 96px 22px repeat-x;
+  --d-hang-phone: url(/static/img/deco/overgrown/moss-c.png) 50% 0 / 112px 34px no-repeat, url(/static/img/deco/overgrown/vine3.png) 2px 10px / 20px 112px no-repeat,
+    url(/static/img/deco/overgrown/grass.png) 0 100% / 96px 22px repeat-x;
+  --d-hang-phone-stat: url(/static/img/deco/overgrown/flowers.png) 0 0 / 28px 28px no-repeat, url(/static/img/deco/overgrown/grass.png) 0 100% / 96px 22px repeat-x;
+  --d-hang-bar: url(/static/img/deco/overgrown/moss-s.png) 34% 0 / 96px 36px no-repeat, url(/static/img/deco/overgrown/vine3.png) 36% 0 / 20px 112px no-repeat,
+    url(/static/img/deco/overgrown/moss-s.png) 81% 0 / 96px 36px no-repeat;
+  --d-hang-side: url(/static/img/deco/overgrown/moss-s.png) right 8px top 0 / 96px 36px no-repeat, url(/static/img/deco/overgrown/vine2.png) right 10px top 90px / 30px 216px no-repeat,
+    url(/static/img/deco/overgrown/vine3.png) right 12px top 380px / 30px 168px no-repeat;
+  --d-banner: #b3362b; --d-banner-text: #fdf3dc;
+  --d-plaque: #f6ecd8; --d-plaque-text: #3d230f; --d-plaque-rim: #d79a22;
+  --d-plank: linear-gradient(#c8945a, #a8713f 55%, #855529);
+  --d-btn: var(--d-plank); --d-btn-text: #2a1708;
+  --d-primary: linear-gradient(#6fb43f, #4f8f2a 55%, #3c7420);
+  --d-danger: linear-gradient(#d0503f, #a83325 60%, #84251a);
+  --d-tuft: url(/static/img/deco/overgrown/tuft.png);
+  --d-nav-on: linear-gradient(#8a5a35, #6e4424); --d-nav-on-ico: #f2c14e;
+  --d-tab: linear-gradient(#8a5a35, #6e4424); --d-tab-text: #f4e3c4;
+  --d-tab-on: linear-gradient(#fbf0d8, #e9d4ac); --d-tab-on-text: #3b2814;
+  --d-switch-on: #3f8f24;
+  --d-meter: linear-gradient(180deg, #8bd65a 0 30%, #5d9c2f 30% 70%, #3c7420 70%);
+  --d-ground: url(/static/img/deco/overgrown/bush1.png) 8% 100% / 104px 64px no-repeat, url(/static/img/deco/overgrown/bush2.png) 58% 100% / 80px 52px no-repeat,
+    url(/static/img/deco/overgrown/bush1.png) 92% 100% / 104px 64px no-repeat, url(/static/img/deco/overgrown/grass.png) 0 100% / 192px 44px repeat-x;
+  --d-ground-h: 64px; --d-ground-op: .8;
+  --d-scenery: url(/static/img/deco/overgrown/leaf.png) right -40px top -30px / 224px 224px no-repeat, url(/static/img/deco/overgrown/leaf.png) left -50px bottom -40px / 252px 252px no-repeat;
+  --d-scenery-op: .3;
+}
+:root[data-deco="full"][data-look="overgrown"][data-theme="dark"] {
+  --bg-tex: linear-gradient(rgba(10, 6, 3, .3), rgba(10, 6, 3, .55)), url(/api/block/dirt.png), url(/static/img/deco/overgrown/dirt.png);
+  --d-ground-op: .4; --d-scenery-op: .14;
+  --d-plaque: #f0e2c2;
+}
+:root[data-deco="full"][data-look="overgrown"][data-theme="dark"] body { background-size: auto, 64px 64px, 64px 64px; }
+:root[data-deco="full"][data-look="overgrown"] .statusbar::before { top: calc(100% - 2px); }
+:root[data-deco="full"][data-look="overgrown"] .sidebar { background: linear-gradient(rgba(20, 30, 12, .82), rgba(20, 30, 12, .9)), url(/api/block/moss_block.png) 0 0 / 48px 48px, var(--nav-bg); }
+
+/* ---------------------------------------------------------------- Nether: nether bricks, glowstone, portals and lava */
+:root[data-deco="full"][data-look="nether"] {
+  --d-bw: 10px; --d-edge: #0a0405; --d-side-edge: #5c1f22;
+  --d-inner: linear-gradient(color-mix(in srgb, var(--surface) 88%, transparent), color-mix(in srgb, var(--surface) 93%, transparent)) padding-box,
+    url(/api/block/blackstone.png) 0 0 / 64px 64px padding-box, linear-gradient(var(--surface), var(--surface)) padding-box;
+  --d-frame-1: url(/api/block/crimson_nylium.png) 0 100% / 32px 32px repeat-x border-box, url(/api/block/nether_bricks.png) 0 0 / 32px 32px border-box,
+    url(/static/img/deco/nether/t-netherbrick.png) 0 0 / 32px 32px border-box, #2c1416 border-box;
+  --d-frame-2: url(/api/block/lava_still.png) 0 100% / 32px 32px repeat-x border-box, url(/api/block/polished_blackstone_bricks.png) 0 0 / 32px 32px border-box,
+    linear-gradient(0deg, #e8641c 10px, transparent 10px) border-box, #2b2328 border-box;
+  --d-frame-3: url(/api/block/crimson_nylium.png) 0 100% / 32px 32px repeat-x border-box, url(/api/block/cracked_nether_bricks.png) 0 0 / 32px 32px border-box,
+    url(/static/img/deco/nether/t-netherbrick.png) 0 0 / 32px 32px border-box, #2c1416 border-box;
+  --d-frame-login: url(/api/block/red_nether_bricks.png) 0 0 / 32px 32px border-box, url(/static/img/deco/nether/t-netherbrick.png) 0 0 / 32px 32px border-box, #4a0f10 border-box;
+  --d-glow: 0 0 26px rgba(255, 90, 30, .12); --d-glow-2: 0 10px 18px -6px rgba(255, 110, 20, .55);
+  --d-gs: url(/api/block/glowstone.png);
+  --d-studs: var(--d-gs) 0 0 / 12px 12px no-repeat, var(--d-gs) 100% 0 / 12px 12px no-repeat, var(--d-gs) 0 100% / 12px 12px no-repeat, var(--d-gs) 100% 100% / 12px 12px no-repeat,
+    linear-gradient(#ffd98a, #d9901f) 0 0 / 12px 12px no-repeat, linear-gradient(#ffd98a, #d9901f) 100% 0 / 12px 12px no-repeat,
+    linear-gradient(#ffd98a, #d9901f) 0 100% / 12px 12px no-repeat, linear-gradient(#ffd98a, #d9901f) 100% 100% / 12px 12px no-repeat;
+  --d-stud-glow: drop-shadow(0 0 4px rgba(255, 200, 90, .55));
+  --d-hang-card-1: url(/static/img/deco/nether/moss-c.png) 40% 0 / 168px 51px no-repeat, url(/static/img/deco/nether/vine1.png) 2px 14px / 30px 216px no-repeat,
+    url(/api/block/crimson_roots.png) left 18% bottom 2px / 32px 32px no-repeat, url(/api/block/warped_fungus.png) left 44% bottom 2px / 32px 32px no-repeat,
+    url(/api/block/crimson_fungus.png) left 71% bottom 2px / 32px 32px no-repeat, url(/api/block/warped_roots.png) left 90% bottom 2px / 32px 32px no-repeat;
+  --d-hang-card-2: url(/static/img/deco/nether/moss-d.png) 62% 0 / 216px 54px no-repeat, url(/static/img/deco/nether/vine2.png) right 2px top 16px / 30px 216px no-repeat;
+  --d-hang-card-3: url(/static/img/deco/nether/moss-c.png) 30% 0 / 168px 51px no-repeat, url(/static/img/deco/nether/vine3.png) right 2px top 10px / 30px 168px no-repeat,
+    url(/api/block/warped_roots.png) left 12% bottom 2px / 32px 32px no-repeat, url(/api/block/crimson_fungus.png) left 38% bottom 2px / 32px 32px no-repeat,
+    url(/api/block/warped_fungus.png) left 66% bottom 2px / 32px 32px no-repeat;
+  --d-hang-stat-1: url(/static/img/deco/nether/moss-s.png) 55% 2px / 96px 36px no-repeat,
+    url(/api/block/crimson_roots.png) left 12% bottom 2px / 22px 22px no-repeat, url(/api/block/warped_fungus.png) left 78% bottom 2px / 22px 22px no-repeat;
+  --d-hang-stat-2: url(/api/block/shroomlight.png) 4px 4px / 18px 18px no-repeat, url(/static/img/deco/nether/moss-s.png) 25% 2px / 96px 36px no-repeat;
+  --d-hang-login: url(/static/img/deco/nether/moss-c.png) 50% 0 / 168px 51px no-repeat, url(/api/block/crimson_fungus.png) left 8px bottom 2px / 26px 26px no-repeat,
+    url(/api/block/warped_fungus.png) right 10px bottom 2px / 26px 26px no-repeat;
+  --d-hang-phone: url(/static/img/deco/nether/moss-c.png) 50% 0 / 112px 34px no-repeat, url(/static/img/deco/nether/vine3.png) 2px 10px / 20px 112px no-repeat,
+    url(/api/block/crimson_fungus.png) left 20% bottom 2px / 20px 20px no-repeat, url(/api/block/warped_roots.png) left 75% bottom 2px / 20px 20px no-repeat;
+  --d-hang-phone-stat: url(/static/img/deco/nether/moss-s.png) 50% 2px / 64px 24px no-repeat;
+  --d-hang-bar: url(/static/img/deco/nether/moss-s.png) 34% 0 / 96px 36px no-repeat, url(/static/img/deco/nether/vine3.png) 36% 0 / 20px 112px no-repeat,
+    url(/api/block/chain.png) 81% 0 / 24px 24px no-repeat, url(/api/block/soul_lantern.png) 81% 24px / 24px 24px no-repeat;
+  --d-hang-side: url(/static/img/deco/nether/moss-b.png) right 8px top 0 / 120px 45px no-repeat, url(/static/img/deco/nether/vine2.png) right 10px top 120px / 30px 216px no-repeat;
+  --d-banner: linear-gradient(rgba(255, 210, 120, .25), rgba(0, 0, 0, .2)), url(/api/block/magma.png) 0 0 / 24px 24px, linear-gradient(#e8641c, #8a2a0e); --d-banner-text: #fff3e0;
+  --d-plaque: url(/api/block/crimson_fungus.png) right -6px top -9px / 22px 22px no-repeat, linear-gradient(rgba(255, 255, 255, .06), rgba(0, 0, 0, .2)), url(/api/block/crimson_planks.png) 0 0 / 32px 32px, #6a2a3e;
+  --d-plaque-text: #fff1ea; --d-plaque-rim: #0a0405; --d-plaque-shadow: 1px 1px 0 rgba(0, 0, 0, .6);
+  --d-btn: linear-gradient(rgba(255, 255, 255, .07), rgba(0, 0, 0, .28)), url(/api/block/polished_blackstone_bricks.png) 0 0 / 32px 32px, #2b2328;
+  --d-btn-text: #f6e9e4; --d-btn-shadow: 1px 1px 0 #000;
+  --d-primary: linear-gradient(rgba(0, 0, 0, .08), rgba(0, 0, 0, .25)), url(/api/block/nether_portal.png?strip=1) 0 0 / 32px auto, linear-gradient(#b878f5, #8a3fe0 55%, #5f1fb0);
+  --d-primary-anim: bw-portal 2.4s steps(32) infinite;
+  --d-danger: linear-gradient(rgba(0, 0, 0, .05), rgba(0, 0, 0, .3)), url(/api/block/magma.png) 0 0 / 32px 32px, #b8461a;
+  --d-tuft: url(/static/img/deco/nether/tuft.png);
+  --d-nav-on: linear-gradient(rgba(0, 0, 0, .1), rgba(0, 0, 0, .25)), url(/api/block/nether_portal.png?strip=1) 0 0 / 32px auto, #6a2ad0;
+  --d-nav-anim: bw-portal 2.4s steps(32) infinite; --d-nav-on-ico: #ffd35e;
+  --d-tab: linear-gradient(rgba(255, 255, 255, .05), rgba(0, 0, 0, .3)), url(/api/block/blackstone.png) 0 0 / 32px 32px, #2b2328; --d-tab-text: #f0dcd6;
+  --d-tab-on: linear-gradient(rgba(0, 0, 0, .08), rgba(0, 0, 0, .2)), url(/api/block/nether_portal.png) 0 0 / 32px 32px, #6a2ad0; --d-tab-on-text: #fff; --d-tab-on-shadow: 1px 1px 0 #1d0738;
+  --d-switch-on: url(/api/block/nether_portal.png) 0 0 / 24px 24px, #6a2ad0; --d-switch-glow: 0 0 10px rgba(176, 108, 240, .55);
+  --d-meter: repeating-linear-gradient(90deg, transparent 0 calc(10% - 2px), rgba(0, 0, 0, .35) calc(10% - 2px) 10%), url(/api/block/lava_still.png) 0 0 / 20px 20px, #e8641c;
+  --d-meter-glow: 0 0 8px rgba(255, 120, 30, .55);
+  --d-ground: url(/api/block/lava_still.png?strip=1) 0 0 / 40px auto repeat-x, #e8641c; --d-ground-h: 40px;
+  --d-ground-anim: bw-lava 3.2s steps(20) infinite;
+  --d-scenery: url(/api/block/lava_still.png?strip=1) 0 0 / 26px auto repeat-y, #e8641c;
+  --d-scenery-anim: bw-lavafall 2.4s steps(20) infinite;
+}
+:root[data-deco="full"][data-look="nether"] body::before { box-shadow: 0 -10px 30px rgba(255, 120, 30, .45); }
+:root[data-deco="full"][data-look="nether"] body::after { inset: 0 0 0 auto; width: 26px; box-shadow: -6px 0 24px rgba(255, 110, 20, .55); }
+:root[data-deco="full"][data-look="nether"] .main { margin-right: 26px; }
+:root[data-deco="full"][data-look="nether"] .statusbar {
+  background: linear-gradient(rgba(27, 18, 41, .8), rgba(27, 18, 41, .86)), url(/api/block/nether_portal.png?strip=1) 0 0 / 64px auto, var(--bar-bg);
+  animation: bw-portal-bar 3.2s steps(32) infinite; box-shadow: inset 0 -2px 0 #0a0405, 0 0 30px rgba(150, 70, 240, .3);
+}
+@keyframes bw-portal { from { background-position: 0 0, 0 0, 0 0; } to { background-position: 0 0, 0 -1024px, 0 0; } }
+@keyframes bw-portal-bar { from { background-position: 0 0, 0 0, 0 0; } to { background-position: 0 0, 0 -2048px, 0 0; } }
+@keyframes bw-lava { from { background-position: 0 0; } to { background-position: 0 -800px; } }
+@keyframes bw-lavafall { from { background-position: 0 0; } to { background-position: 0 520px; } }
+
+/* ---------------------------------------------------------------- End: purpur, end stone, chorus and the void */
+:root[data-deco="full"][data-look="end"] {
+  --d-bw: 10px; --d-edge: #06040a; --d-side-edge: #a97ca9;
+  --d-inner: linear-gradient(color-mix(in srgb, var(--surface) 90%, transparent), color-mix(in srgb, var(--surface) 94%, transparent)) padding-box,
+    url(/api/block/obsidian.png) 0 0 / 64px 64px padding-box, linear-gradient(var(--surface), var(--surface)) padding-box;
+  --d-frame-1: url(/api/block/end_stone.png) 0 100% / 32px 32px repeat-x border-box, url(/api/block/end_stone_bricks.png) 0 0 / 32px 32px border-box,
+    url(/static/img/deco/end/t-endstone.png) 0 0 / 32px 32px border-box, #dcd69d border-box;
+  --d-frame-2: url(/api/block/end_stone.png) 0 100% / 32px 32px repeat-x border-box, url(/api/block/purpur_block.png) 0 0 / 32px 32px border-box,
+    url(/static/img/deco/end/t-purpur.png) 0 0 / 32px 32px border-box, #a97ca9 border-box;
+  --d-frame-3: url(/api/block/end_stone.png) 0 100% / 32px 32px repeat-x border-box, url(/api/block/obsidian.png) 0 0 / 32px 32px border-box,
+    url(/static/img/deco/end/t-obsidian.png) 0 0 / 32px 32px border-box, #15101e border-box;
+  --d-frame-login: url(/api/block/purpur_pillar.png) 0 0 / 32px 32px border-box, url(/static/img/deco/end/t-purpur.png) 0 0 / 32px 32px border-box, #a97ca9 border-box;
+  --d-glow: 0 0 28px rgba(176, 108, 240, .16);
+  --d-eye: url(/api/block/end_portal_frame_eye.png);
+  --d-studs: var(--d-eye) 0 0 / 14px 14px no-repeat, var(--d-eye) 100% 0 / 14px 14px no-repeat, var(--d-eye) 0 100% / 14px 14px no-repeat, var(--d-eye) 100% 100% / 14px 14px no-repeat,
+    radial-gradient(circle, #2f9a78 0 3px, #12302a 3.5px 6px, transparent 6.5px) 0 0 / 14px 14px no-repeat, radial-gradient(circle, #2f9a78 0 3px, #12302a 3.5px 6px, transparent 6.5px) 100% 0 / 14px 14px no-repeat,
+    radial-gradient(circle, #2f9a78 0 3px, #12302a 3.5px 6px, transparent 6.5px) 0 100% / 14px 14px no-repeat, radial-gradient(circle, #2f9a78 0 3px, #12302a 3.5px 6px, transparent 6.5px) 100% 100% / 14px 14px no-repeat;
+  --d-stud-glow: drop-shadow(0 0 4px rgba(95, 232, 208, .55));
+  --d-hang-card-1: url(/static/img/deco/end/moss-c.png) 60% 0 / 168px 51px no-repeat, url(/static/img/deco/end/vine1.png) right 2px top 12px / 30px 216px no-repeat,
+    url(/static/img/deco/end/bush2.png) right 10px bottom 0 / 60px 39px no-repeat, url(/api/block/chorus_flower.png) left 8% bottom 2px / 28px 28px no-repeat;
+  --d-hang-card-2: url(/static/img/deco/end/moss-d.png) 62% 0 / 216px 54px no-repeat, url(/api/block/end_rod.png) right 14px top 4px / 30px 30px no-repeat,
+    url(/static/img/deco/end/bush1.png) right 4px bottom 0 / 78px 48px no-repeat;
+  --d-hang-card-3: url(/static/img/deco/end/moss-c.png) 30% 0 / 168px 51px no-repeat, url(/static/img/deco/end/vine2.png) 2px 16px / 30px 216px no-repeat,
+    url(/static/img/deco/end/bush2.png) right 10px bottom 0 / 60px 39px no-repeat;
+  --d-hang-stat-1: url(/static/img/deco/end/moss-s.png) 55% 2px / 96px 36px no-repeat, url(/static/img/deco/end/bush2.png) right 6px bottom 0 / 52px 34px no-repeat;
+  --d-hang-stat-2: url(/api/block/end_rod.png) 6px 4px / 26px 26px no-repeat, url(/static/img/deco/end/moss-s.png) 40% 2px / 96px 36px no-repeat,
+    url(/api/block/chorus_flower.png) right 10px bottom 2px / 24px 24px no-repeat;
+  --d-hang-login: url(/static/img/deco/end/moss-c.png) 50% 0 / 168px 51px no-repeat, url(/static/img/deco/end/bush1.png) left 4px bottom 0 / 78px 48px no-repeat,
+    url(/api/block/end_rod.png) right 12px bottom 4px / 28px 28px no-repeat;
+  --d-hang-phone: url(/static/img/deco/end/moss-c.png) 50% 0 / 112px 34px no-repeat, url(/static/img/deco/end/vine3.png) right 2px top 10px / 20px 112px no-repeat,
+    url(/static/img/deco/end/bush2.png) right 24px bottom 0 / 40px 26px no-repeat;
+  --d-hang-phone-stat: url(/static/img/deco/end/moss-s.png) 50% 2px / 64px 24px no-repeat;
+  --d-hang-bar: url(/static/img/deco/end/moss-s.png) 34% 0 / 96px 36px no-repeat, url(/static/img/deco/end/vine3.png) 36% 0 / 20px 112px no-repeat,
+    url(/static/img/deco/end/moss-s.png) 81% 0 / 96px 36px no-repeat;
+  --d-hang-side: url(/static/img/deco/end/moss-b.png) right 8px top 0 / 120px 45px no-repeat, url(/static/img/deco/end/vine3.png) right 10px top 140px / 30px 168px no-repeat;
+  --d-banner: linear-gradient(rgba(255, 255, 255, .1), rgba(0, 0, 0, .15)), url(/api/block/purpur_block.png) 0 0 / 32px 32px, #a97ca9; --d-banner-text: #fff;
+  --d-plaque: url(/api/block/chorus_flower.png) right -6px top -9px / 22px 22px no-repeat, linear-gradient(rgba(255, 255, 255, .1), rgba(0, 0, 0, .15)), url(/api/block/purpur_block.png) 0 0 / 32px 32px, #a97ca9;
+  --d-plaque-text: #fff; --d-plaque-rim: #06040a; --d-plaque-shadow: 1px 1px 0 rgba(40, 10, 60, .75);
+  --d-btn: linear-gradient(rgba(255, 255, 255, .08), rgba(0, 0, 0, .25)), url(/api/block/obsidian.png) 0 0 / 32px 32px, #15101e;
+  --d-btn-text: #f6f0ff; --d-btn-shadow: 1px 1px 0 #000;
+  --d-primary: url(/static/img/deco/end/stars.png) 0 0 / 96px 96px, radial-gradient(120% 140% at 50% 120%, #1a9482 0%, #0e3a4a 45%, #0a0618 80%);
+  --d-primary-text: #eafffb; --d-primary-anim: bw-gateway 14s linear infinite;
+  --d-danger: linear-gradient(#d04a5a, #a0283a 60%, #74162a);
+  --d-tuft: url(/api/block/chorus_flower.png);
+  --d-nav-on: linear-gradient(rgba(255, 255, 255, .08), rgba(0, 0, 0, .2)), url(/api/block/purpur_pillar.png) 0 0 / 32px 32px, #a97ca9;
+  --d-tab: linear-gradient(rgba(255, 255, 255, .06), rgba(0, 0, 0, .3)), url(/api/block/obsidian.png) 0 0 / 32px 32px, #15101e; --d-tab-text: #e8dcff;
+  --d-tab-on: linear-gradient(rgba(255, 255, 255, .25), rgba(0, 0, 0, .05)), url(/api/block/end_stone.png) 0 0 / 32px 32px, #e9e5b2; --d-tab-on-text: #2a1d3a;
+  --d-switch-on: #8a3fd0; --d-switch-glow: 0 0 10px rgba(208, 140, 255, .5);
+  --d-meter: linear-gradient(180deg, #d9b3ff 0 30%, #b06cf0 30% 70%, #6b3a90 70%);
+  --d-ground: url(/static/img/deco/end/bush1.png) 6% 0 / 104px 64px no-repeat, url(/static/img/deco/end/bush2.png) 52% 12px / 80px 52px no-repeat,
+    url(/static/img/deco/end/bush1.png) 88% 0 / 104px 64px no-repeat, url(/api/block/end_stone.png) 0 100% / 32px 32px repeat-x,
+    url(/static/img/deco/end/t-endstone.png) 0 100% / 32px 32px repeat-x;
+  --d-ground-h: 64px;
+  --d-scenery: url(/static/img/deco/end/stars.png) 0 0 / 256px 256px; --d-scenery-op: .9;
+}
+:root[data-deco="full"][data-look="end"] .statusbar {
+  background: linear-gradient(rgba(16, 11, 24, .6), rgba(16, 11, 24, .7)), url(/api/block/purpur_block.png) 0 0 / 48px 48px, url(/static/img/deco/end/t-purpur.png) 0 0 / 48px 48px, var(--bar-bg);
+}
+:root[data-deco="full"][data-look="end"] .sb-title, :root[data-deco="full"][data-look="end"] .brand-name { text-shadow: 0 0 10px rgba(208, 140, 255, .6), 2px 2px 0 #2a0f3d; }
+@keyframes bw-gateway { from { background-position: 0 0, 0 0; } to { background-position: 96px -96px, 0 0; } }

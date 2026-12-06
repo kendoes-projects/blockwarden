@@ -47,6 +47,8 @@ portal/app/            the web app (FastAPI)
   config.py            every setting, read from the environment
 portal/static/         the front end: plain HTML, CSS and JavaScript, no build step
   css/base.css         layout and components; css/themes/ holds the three themes
+  css/deco.css         the full decorations, driven by --d-* values each theme sets
+  img/deco/            the hand-drawn pixel art the decorations use
   js/core.js           shared helpers, routing and theme switching
 helper/helper.py       the helper (standard library only, on purpose)
 install/               Docker Compose, Unraid and systemd installs
@@ -69,4 +71,5 @@ docs/                  user documentation
 
 Copy `portal/static/css/themes/end.css`, change the `[data-look="end"]` selector and the values, link
 it in `index.html`, add it to `LOOKS` and `LOOK_NAMES` in `js/core.js`, and add a card for it under
-Settings → Theme in `index.html` (with a `.look-swatch` style in `base.css`).
+Settings → Theme in `index.html` (with a `.look-swatch` style in `base.css`). For full decorations,
+add a `:root[data-deco="full"][data-look="…"]` block to `css/deco.css` that sets the `--d-*` values.

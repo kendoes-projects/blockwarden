@@ -225,9 +225,21 @@ function applyStyle() {
   const pick = document.getElementById('look-pick'); if (pick) pick.value = lookPref;
   const m = document.getElementById('more-style'); if (m) m.querySelector('span').textContent = `Theme: ${LOOK_NAMES[lookPref]}`;
   applyTheme();
+  applyDeco();
   App.emit('style');
 }
 function setStylePref(p) { lookPref = LOOKS.includes(p) ? p : 'overgrown'; store(LOOK_KEY, lookPref); applyStyle(); }
+/* decorations: full (block frames, growth, scenery), simple, or automatic (full except on phones) */
+const DECO_KEY = 'bw-deco', DECOS = ['auto', 'full', 'simple'];
+let decoPref = DECOS.includes(load(DECO_KEY)) ? load(DECO_KEY) : 'auto';
+const phoneQuery = window.matchMedia ? window.matchMedia('(max-width: 900px)') : null;
+function applyDeco() {
+  const full = decoPref === 'full' || (decoPref === 'auto' && !(phoneQuery && phoneQuery.matches));
+  document.documentElement.dataset.deco = full ? 'full' : 'simple';
+  App.emit('deco');
+}
+function setDecoPref(p) { decoPref = DECOS.includes(p) ? p : 'auto'; store(DECO_KEY, decoPref); applyDeco(); }
+if (phoneQuery) (phoneQuery.addEventListener ? phoneQuery.addEventListener('change', () => decoPref === 'auto' && applyDeco()) : phoneQuery.addListener(() => decoPref === 'auto' && applyDeco()));
 const STYLE_PREFS = LOOKS, STYLE_NAMES = LOOK_NAMES;   // names the phone menu uses
 if (lightQuery) (lightQuery.addEventListener ? lightQuery.addEventListener('change', () => themePref === 'system' && applyTheme()) : lightQuery.addListener(() => themePref === 'system' && applyTheme()));
 
