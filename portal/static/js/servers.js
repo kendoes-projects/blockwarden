@@ -211,7 +211,18 @@
       $('ns-cf-nokey').hidden = !!has; $('ns-cf-search').hidden = !has;
       if (has && !$('ns-cf-list').children.length) searchCurseforge();
     }
+    const folder = src === 'folder';
+    $('ns-world-card').hidden = folder;
+    $$('.ns-fresh').forEach((e) => { e.hidden = folder; });
+    if (folder) loadFolders();
     loadStarters();
+    summary();
+  }
+
+  async function loadFolders() {
+    try { W.info = await api('servers/new/info'); } catch (e) { $('ns-error').textContent = e.message; return; }
+    const names = W.info.folders || [];
+    $('ns-folder').replaceChildren(...(names.length ? names : ['']).map((n) => { const o = el('option', '', n || 'No server folders found'); o.value = n; return o; }));
     summary();
   }
 
@@ -359,8 +370,9 @@
 
   function renumber() {
     const extra = $('ns-starters-card').hidden ? 0 : 1;
-    $('ns-num-settings').textContent = String(3 + extra);
-    $('ns-num-final').textContent = String(4 + extra);
+    const world = $('ns-world-card').hidden ? 0 : 1;
+    $('ns-num-settings').textContent = String(2 + world + extra);
+    $('ns-num-final').textContent = String(3 + world + extra);
   }
 
   function memOut() {
@@ -375,9 +387,10 @@
       what = `${l?.label || ''} ${$('ns-mc').value || ''}${!$('ns-lv-field').hidden && $('ns-lv').value ? ` (${$('ns-lv').value})` : ''}`;
     } else if (W.src === 'modrinth') what = W.mrPack ? `${W.mrPack.title} from Modrinth` : 'a Modrinth pack (pick one)';
     else if (W.src === 'curseforge') what = W.cfPack ? `${W.cfPack.title} from CurseForge` : 'a CurseForge pack (pick one)';
+    else if (W.src === 'folder') what = $('ns-folder').value ? `the folder ${$('ns-folder').value}` : 'an existing folder (pick one)';
     else what = W.upload ? W.upload.name : 'your files (upload them)';
     const name = $('ns-name').value.trim() || 'Your server';
-    $('ns-summary').textContent = `${name}: ${what.trim()}, ${W.world === 'upload' ? (W.worldUpload ? `world from ${W.worldUpload.name}` : 'your world (upload it)') : 'a new world'}, port ${$('ns-port').value || '?'}, ${$('ns-mem-out').textContent} of memory.`;
+    $('ns-summary').textContent = `${name}: ${what.trim()}, ${W.src === 'folder' ? 'its own world' : W.world === 'upload' ? (W.worldUpload ? `world from ${W.worldUpload.name}` : 'your world (upload it)') : 'a new world'}, port ${$('ns-port').value || '?'}, ${$('ns-mem-out').textContent} of memory.`;
   }
 
   function collect() {
@@ -386,9 +399,10 @@
     if (W.src === 'modrinth') src.version_id = $('ns-mr-ver').value;
     if (W.src === 'curseforge') Object.assign(src, { mod_id: W.cfPack?.id, file_id: $('ns-cf-ver').value });
     if (W.src === 'upload') src.upload_id = W.upload?.id;
+    if (W.src === 'folder') src.folder = $('ns-folder').value;
     return {
       name: $('ns-name').value.trim(), eula: $('ns-eula').checked, source: src,
-      world_upload: W.world === 'upload' ? W.worldUpload?.id : null,
+      world_upload: W.src !== 'folder' && W.world === 'upload' ? W.worldUpload?.id : null,
       starters: $$('#ns-starters input:checked').map((c) => c.dataset.slug),
       public_address: $('ns-addr').value.trim(),
       settings: {
@@ -407,7 +421,8 @@
     if (W.src === 'modrinth' && !req.source.version_id) { $('ns-error').textContent = 'Pick a Modrinth pack and version.'; return; }
     if (W.src === 'curseforge' && !(req.source.mod_id && req.source.file_id)) { $('ns-error').textContent = 'Pick a CurseForge pack and version.'; return; }
     if (W.src === 'upload' && !req.source.upload_id) { $('ns-error').textContent = 'Upload the server files first.'; return; }
-    if (W.world === 'upload' && !req.world_upload) { $('ns-error').textContent = 'Upload the world first, or pick “New world”.'; return; }
+    if (W.src === 'folder' && !req.source.folder) { $('ns-error').textContent = 'Pick a server folder.'; return; }
+    if (W.src !== 'folder' && W.world === 'upload' && !req.world_upload) { $('ns-error').textContent = 'Upload the world first, or pick “New world”.'; return; }
     if (!req.eula) { $('ns-error').textContent = 'Tick the box to agree to the Minecraft EULA.'; return; }
     await withLoading($('ns-create'), async () => {
       try {
@@ -463,6 +478,7 @@
       }));
       $('ns-mc').addEventListener('change', () => { loadLoaderVersions(); });
       $('ns-lv').addEventListener('change', summary);
+      $('ns-folder').addEventListener('change', summary);
       $('ns-mr-go').addEventListener('click', searchModrinth);
       $('ns-mr-q').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); searchModrinth(); } });
       $('ns-cf-go').addEventListener('click', searchCurseforge);

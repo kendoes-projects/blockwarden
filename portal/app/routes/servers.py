@@ -111,7 +111,7 @@ async def new_info(user=Depends(require("servers"))):
     return {"helper": info, "loaders": [{"key": k, "label": lbl, "kind": kind, "about": about} for k, lbl, kind, about in catalog.LOADERS],
             "suggested_port": create.suggest_port(info) if info.get("can_create") else None,
             "host_memory_mb": host_mem, "curseforge_key": bool(db.get_setting("curseforge_key")),
-            "control": info.get("control"), "servers_dir": str(config.SERVERS_DIR)}
+            "control": info.get("control"), "servers_dir": str(config.SERVERS_DIR), "folders": create.existing_folders()}
 
 
 async def _catalog(coro):

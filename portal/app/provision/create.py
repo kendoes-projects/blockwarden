@@ -14,7 +14,7 @@ from .download import DownloadError
 log = logging.getLogger("blockwarden.create")
 GAMEMODES = {"survival", "creative", "adventure", "spectator"}
 DIFFICULTIES = {"peaceful", "easy", "normal", "hard"}
-SOURCES = {"type", "modrinth", "curseforge", "upload"}
+SOURCES = {"type", "modrinth", "curseforge", "upload", "folder"}
 _running = {}
 
 
@@ -60,6 +60,15 @@ def free_rcon_port(game_port):
     return next(p for p in range(25575, 26575) if p not in taken)
 
 
+def existing_folders():
+    """Old server folders someone put in the servers folder that aren't servers here yet."""
+    taken = {Path(s["data_dir"]) for s in registry.all_servers()}
+    if not config.SERVERS_DIR.is_dir():
+        return []
+    return sorted(p.name for p in config.SERVERS_DIR.iterdir()
+                  if p not in taken and not p.is_symlink() and (p / "server.properties").is_file())
+
+
 def clean_request(req, info):
     """Check the wizard's answers. Returns a tidy copy or raises CreateError."""
     if not info.get("can_create"):
@@ -90,6 +99,11 @@ def clean_request(req, info):
             raise CreateError("Add your CurseForge API key first.")
     elif src["kind"] == "upload" and not uploads.find_upload(src.get("upload_id")):
         raise CreateError("The uploaded file has gone. Upload it again.")
+    elif src["kind"] == "folder":
+        if info["control"] != "docker":
+            raise CreateError("Reusing a folder needs the Docker install of Blockwarden.")
+        if src.get("folder") not in existing_folders():   # also keeps paths out
+            raise CreateError("Pick a server folder.")
     world = req.get("world_upload")
     if world and not uploads.find_upload(world):
         raise CreateError("The uploaded world has gone. Upload it again.")
@@ -216,6 +230,8 @@ async def _docker(r, info, say):
         env["HARDCORE"] = "true"
     if s["seed"]:
         env["SEED"] = s["seed"]
+    if src["kind"] == "folder":   # its own server.properties says how it plays
+        env = {k: v for k, v in env.items() if k in ("RCON_PASSWORD", "TZ")}
     say("Working out versions…", "versions")
     si = await _source_info(src)
     if src["kind"] == "type":
@@ -253,7 +269,18 @@ async def _docker(r, info, say):
             if not si["mc"]:
                 raise CreateError("Couldn't tell which Minecraft version those server files are for.")
             env.update(catalog.itzg_env(si["loader"] if si["loader"] in catalog.LOADER_KEYS else "vanilla", si["mc"], si["loader_version"]))
-    if r["world_upload"]:
+    elif src["kind"] == "folder":
+        say("Copying the folder (the original is left alone)…", "install")
+        await asyncio.to_thread(shutil.copytree, config.SERVERS_DIR / src["folder"], folder, symlinks=True,
+                                ignore=shutil.ignore_patterns("session.lock"), dirs_exist_ok=True)
+        found = servertype.detect(folder)
+        si = {"mc": found.get("mc_version"), "loader": found["loader"], "loader_version": found.get("loader_version")}
+        if not si["mc"]:
+            raise CreateError("Couldn't tell which Minecraft version that folder is for.")
+        env.update(catalog.itzg_env(si["loader"] if si["loader"] in catalog.LOADER_KEYS else "vanilla", si["mc"], si["loader_version"]))
+        # inside its container Minecraft must listen where Docker and Blockwarden expect it
+        native.write_properties(folder, {"server-port": 25565, "enable-rcon": "true", "rcon.port": 25575})
+    if r["world_upload"] and src["kind"] != "folder":
         say("Adding the world…", "world")
         await asyncio.to_thread(uploads.import_world, uploads.find_upload(r["world_upload"]), folder)
     if r["starters"]:
