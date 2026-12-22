@@ -9,7 +9,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.gzip import GZipMiddleware
 
-from . import auth, config, db, health, icons, items, lag, mapgen, modrinth, monitor, motd, scheduler, tracks, watcher
+from . import auth, config, db, health, icons, items, lag, mapgen, modrinth, monitor, motd, scheduler, servertype, tracks, watcher
 from .common import live_positions
 from .http_headers import security_headers
 from .rcon import RconError
@@ -32,6 +32,7 @@ async def lifespan(_app):
     auth.migrate_new_features()
     tasks = [asyncio.create_task(f()) for f in BACKGROUND]
     tasks.append(asyncio.create_task(tracks.track_loop(live_positions)))
+    tasks.append(asyncio.create_task(icons.auto_download(servertype.mc_version())))
     yield
     health.on_shutdown()
     for t in tasks:

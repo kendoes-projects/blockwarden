@@ -8,6 +8,7 @@ and block textures/models are kept, in /config/vanilla-assets.zip.
 import hashlib
 import io
 import json
+import logging
 import os
 import re
 import tempfile
@@ -21,6 +22,7 @@ import httpx
 from . import config, db, mcfiles
 
 VANILLA_ZIP = Path(os.environ.get("ICONS_DIR") or config.CONFIG_DIR) / "vanilla-assets.zip"   # shared by all servers
+REMOVED = VANILLA_ZIP.with_suffix(".removed")   # an owner pressed Remove: don't fetch them again by ourselves
 MANIFEST_URL = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json"
 ALLOWED_HOSTS = {"piston-meta.mojang.com", "piston-data.mojang.com", "launchermeta.mojang.com", "launcher.mojang.com"}
 NAME_RE = re.compile(r"^[a-z0-9_.\-]{1,64}$")
@@ -424,7 +426,7 @@ async def download_vanilla(version):
                 raise ValueError("Download failed its integrity check.")
         keep = ("assets/minecraft/textures/item/", "assets/minecraft/textures/block/",
                 "assets/minecraft/models/item/", "assets/minecraft/models/block/", "assets/minecraft/lang/en_us.json")
-        part = VANILLA_ZIP.with_suffix(".part")
+        part = VANILLA_ZIP.with_suffix(f".part{os.getpid()}")   # several servers may start at once
         count = 0
         with zipfile.ZipFile(tmp) as src, zipfile.ZipFile(part, "w", zipfile.ZIP_DEFLATED) as dst:
             for n in src.namelist():
@@ -432,6 +434,7 @@ async def download_vanilla(version):
                     dst.writestr(n, src.read(n))
                     count += 1
         os.replace(part, VANILLA_ZIP)
+        REMOVED.unlink(missing_ok=True)
         db.set_setting("vanilla_assets", {"version": version, "at": time.time(), "files": count})
         with _lock:
             _refresh(force=True)
@@ -441,7 +444,20 @@ async def download_vanilla(version):
         tmp.unlink(missing_ok=True)
 
 
+async def auto_download(version):
+    """Fetch the textures at startup if this server's owner already accepted the Minecraft EULA (eula.txt)."""
+    if VANILLA_ZIP.exists() or REMOVED.exists():
+        return
+    try:
+        eula = (config.DATA_DIR / "eula.txt").read_text("utf-8", errors="ignore")
+        if "eula=true" in eula.lower().split():
+            await download_vanilla(version)
+    except (ValueError, KeyError, httpx.HTTPError, OSError) as exc:
+        logging.getLogger(__name__).warning("Couldn't download the Minecraft textures: %s", exc)
+
+
 def remove_vanilla():
+    REMOVED.touch()
     VANILLA_ZIP.unlink(missing_ok=True)
     db.set_setting("vanilla_assets", {})
     with _lock:

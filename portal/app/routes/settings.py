@@ -90,7 +90,7 @@ async def block_texture(name: str, strip: int = 0):
     but limited to a fixed list of block pictures from the game files."""
     png = await asyncio.to_thread(icons.block_texture, name, bool(strip))
     if not png:
-        return Response(status_code=404, headers={"Cache-Control": "public, max-age=300"})
+        return Response(status_code=404, headers={"Cache-Control": "no-store"})   # they can arrive any moment
     return Response(content=png, media_type="image/png", headers={"Cache-Control": "public, max-age=86400"})
 
 
