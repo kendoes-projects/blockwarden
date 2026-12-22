@@ -195,6 +195,12 @@ def _properties(r, rcon_port, rcon_password, level="world"):
             "level-name": level}
 
 
+def _cf_downloads(folder: Path, env):
+    """A place for mods whose authors only allow downloading by hand. The image picks them up from there."""
+    (folder / "downloads").mkdir(exist_ok=True)
+    env["CF_DOWNLOADS_REPO"] = "/data/downloads"
+
+
 # ---------------------------------------------------------------- Docker (itzg image does the installing)
 async def _docker(r, info, say):
     slug, s, src = r["slug"], r["settings"], r["source"]
@@ -220,10 +226,20 @@ async def _docker(r, info, say):
         p = await modpacks.cf_get(db.get_setting("curseforge_key"), f"/mods/{int(src['mod_id'])}")
         env.update({"TYPE": "AUTO_CURSEFORGE", "CF_API_KEY": db.get_setting("curseforge_key"), "CF_SLUG": p.get("slug", ""),
                     "CF_FILE_ID": str(src["file_id"])})
+        _cf_downloads(folder, env)
     elif src["kind"] == "upload":
         up = uploads.find_upload(src["upload_id"])
-        kind = uploads.describe(up)["kind"]
-        if kind == "mrpack":
+        about = uploads.describe(up)
+        kind = about["kind"]
+        if kind == "curseforge":
+            shutil.copyfile(up, folder / "blockwarden-pack.zip")
+            si = about["pack"]
+            # itzg needs a slug even for a zip; it only uses it to look up known fixes for that pack
+            env.update({"TYPE": "AUTO_CURSEFORGE", "CF_MODPACK_ZIP": "/data/blockwarden-pack.zip", "CF_SLUG": re.sub(r"[^a-z0-9]+", "-", si["name"].lower()).strip("-") or "pack"})
+            if db.get_setting("curseforge_key"):
+                env["CF_API_KEY"] = db.get_setting("curseforge_key")
+            _cf_downloads(folder, env)
+        elif kind == "mrpack":
             dest = folder / "blockwarden-pack.mrpack"
             shutil.copyfile(up, dest)
             _, packinfo = modpacks.read_mrpack(dest)
@@ -246,6 +262,8 @@ async def _docker(r, info, say):
     mc = si.get("mc")
     jv = await catalog.java_for(mc) if mc else 21
     jv = min((j for j in (8, 11, 17, 21, 25) if j >= jv), default=25)
+    if env["TYPE"] == "AUTO_CURSEFORGE" and jv < 17 and "CF_API_KEY" not in env:
+        raise CreateError(f"Packs for Minecraft {mc} need your own free CurseForge API key. Add it on the All servers page, then try again.")
     say(f"Creating the container (Minecraft {mc or 'from the pack'}, Java {jv}). The first time, Docker downloads the "
         "Minecraft image, which can take a few minutes…", "container")
     code, body = await agent_client.helper.create({"slug": slug, "eula": True, "java": jv, "port": s["port"],
@@ -279,7 +297,10 @@ async def _native(r, info, actor, say):
         loader, mc = info_["loader"], info_["mc"] or mc
     elif src["kind"] == "upload":
         up = uploads.find_upload(src["upload_id"])
-        if uploads.describe(up)["kind"] == "mrpack":
+        kind = uploads.describe(up)["kind"]
+        if kind == "curseforge":
+            raise CreateError("CurseForge pack zips need the Docker install of Blockwarden. Here, upload the pack's server files instead.")
+        if kind == "mrpack":
             info_ = await modpacks.install_mrpack(up, folder, say)
             loader, mc, lv = info_["loader"], info_["mc"], info_["loader_version"]
         else:
@@ -345,9 +366,15 @@ async def _wait_started(r, info, say, timeout=1800):
     """Follow the server's output until Minecraft says it's done starting."""
     target = target_name(info["control"], r["slug"])
     agent = agent_client.helper.for_target(target)
+    by_hand = registry.new_server_dirs(r["slug"])[0] / "MODS_NEED_DOWNLOAD.txt"     # written by the image, removed once it has them all
     seen, deadline = set(), time.monotonic() + timeout
     while time.monotonic() < deadline:
         await asyncio.sleep(4)
+        if by_hand.exists():
+            for line in by_hand.read_text("utf-8", "replace").splitlines():
+                say(line)
+            raise CreateError("Some mods can only be downloaded by hand. Download the files listed above in your browser and put them in the "
+                              "“downloads” folder inside this server's folder. The server keeps retrying and carries on once they're all there.")
         text = await agent.logs(60)
         for line in text.splitlines()[-25:]:
             clean = re.sub(r"\x1b\[[0-9;]*m", "", line).strip()

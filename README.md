@@ -16,6 +16,11 @@ modpack, or upload your own files. Bring an existing world if you like, tick a f
 plugins, and Blockwarden downloads everything (the right Java included), writes the settings and
 starts it, showing its progress as it goes. Add as many servers as you like and switch between them.
 
+Drop in the `.zip` you downloaded from CurseForge and the Minecraft version, mod loader, Java and
+memory are filled in from it (Docker and Unraid installs):
+
+![Adding a server from an uploaded CurseForge pack](docs/screenshots/upload-pack.webp)
+
 **Run the server.** Start, stop and restart with a reason, a live console with command history and
 suggestions, scheduled restarts and announcements, and Discord alerts when something goes wrong.
 

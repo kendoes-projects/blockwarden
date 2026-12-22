@@ -103,6 +103,7 @@
 .upload > input[type=file] { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 .dropzone { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 2px dashed var(--input-border); background: var(--surface-2); box-shadow: inset 2px 2px 0 var(--bevel-lo); color: var(--text); cursor: pointer; }
 .dropzone > .ico { width: 22px; height: 22px; color: var(--text-2); }
+.dropzone small { display: block; }
 .dropzone:hover, .dropzone.drag { border-color: var(--accent); border-style: solid; }
 .dropzone.drag > .ico, .dropzone:hover > .ico { color: var(--accent); }
 .dropzone.disabled { cursor: not-allowed; opacity: .55; }

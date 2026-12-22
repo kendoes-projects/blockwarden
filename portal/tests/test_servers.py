@@ -227,3 +227,67 @@ def test_hub_never_passes_on_forged_identity():
         assert hub.HUB_ONLY.match(p)
     for p in ("/api/status", "/api/me", "/api/usersettings"):
         assert not hub.HUB_ONLY.match(p)
+
+
+# ---------------------------------------------------------------- uploaded CurseForge packs
+def cf_zip(path, mc="1.20.1", **extra):
+    m = {"manifestType": "minecraftModpack", "name": "My Pack", "files": [{"projectID": 1, "fileID": 2}] * 200,
+         "minecraft": {"version": mc, "modLoaders": [{"id": "forge-47.4.15", "primary": True}]}, **extra}
+    with zipfile.ZipFile(path, "w") as z:
+        z.writestr("manifest.json", json.dumps(m))
+        z.writestr("overrides/mods/extra.jar", b"x")
+    return path
+
+
+def test_curseforge_zip_is_recognised(tmp_path):
+    d = uploads.describe(cf_zip(tmp_path / "a.zip"))
+    assert d["kind"] == "curseforge"
+    assert d["pack"] == {"name": "My Pack", "mc": "1.20.1", "loader": "forge", "mods": 200, "memory_mb": 8192}
+    for bad in ({"manifestType": "other"}, {"minecraft": None}, {"minecraft": []}):
+        assert uploads.describe(cf_zip(tmp_path / "b.zip", **bad))["kind"] != "curseforge"
+
+
+@pytest.mark.parametrize("mc,java,key,ok", [("1.20.1", 17, None, True), ("1.12.2", 8, None, False), ("1.12.2", 8, "k" * 30, True)])
+async def test_curseforge_zip_container(tmp_path, monkeypatch, mc, java, key, ok):
+    import helper as helper_mod
+    sent = {}
+
+    class Agent:
+        async def create(self, spec):
+            sent.update(spec)
+            return 200, {}
+
+    async def java_for(_):
+        return java
+
+    folder = tmp_path / "srv"
+    monkeypatch.setattr(create.agent_client, "helper", Agent())
+    monkeypatch.setattr(create.catalog, "java_for", java_for)
+    monkeypatch.setattr(create.uploads, "find_upload", lambda _: tmp_path / "a.zip")
+    monkeypatch.setattr(create.db, "get_setting", lambda *_: key)
+    monkeypatch.setattr(create.registry, "new_server_dirs", lambda _: (folder, folder, folder))
+    monkeypatch.setattr(create.registry, "get", lambda _: {"spec": {}})
+    monkeypatch.setattr(create.registry, "update", lambda *_a, **_k: None)
+    cf_zip(tmp_path / "a.zip", mc)
+    r = {"slug": "my-pack", "source": {"kind": "upload", "upload_id": "x"}, "world_upload": None, "starters": [],
+         "settings": {"motd": "hi", "gamemode": "survival", "difficulty": "normal", "max_players": 5, "online_mode": True, "pvp": True,
+                      "whitelist": False, "hardcore": False, "seed": "", "port": 25570, "memory_mb": 8192}}
+    if not ok:
+        with pytest.raises(create.CreateError, match="API key"):
+            await create._docker(r, {}, lambda *_: None)
+        assert not sent
+        return
+    await create._docker(r, {}, lambda *_: None)
+    assert sent["java"] == java and sent["env"]["CF_SLUG"] == "my-pack" and sent["env"].get("CF_API_KEY") == key
+    assert (folder / sent["env"]["CF_MODPACK_ZIP"].removeprefix("/data/")).is_file()
+    assert (folder / sent["env"]["CF_DOWNLOADS_REPO"].removeprefix("/data/")).is_dir()
+    assert set(sent["env"]) <= helper_mod.DOCKER_ENV_ALLOWED        # or the helper would refuse it
+
+
+async def test_mods_to_download_by_hand_are_listed(tmp_path, monkeypatch):
+    (tmp_path / "MODS_NEED_DOWNLOAD.txt").write_text("Some Mod  some.jar  https://example.invalid/1", encoding="utf-8")
+    monkeypatch.setattr(create.registry, "new_server_dirs", lambda _: (tmp_path,) * 3)
+    said = []
+    with pytest.raises(create.CreateError, match="by hand"):
+        await create._wait_started({"slug": "x"}, {"control": "docker"}, lambda line, *_: said.append(line))
+    assert "some.jar" in said[0]

@@ -1,4 +1,5 @@
 """Files people upload while creating a server: a world, a whole server folder, or a modpack file."""
+import json
 import re
 import secrets
 import shutil
@@ -45,17 +46,40 @@ def clean_old_uploads(max_age=86400):
             pass
 
 
+def read_cf_pack(z: zipfile.ZipFile):
+    """The details in a CurseForge pack's manifest.json, or None if this zip isn't one."""
+    try:
+        if z.getinfo("manifest.json").file_size > 16 * 1024 ** 2:
+            return None
+        m = json.loads(z.read("manifest.json"))
+        if m["manifestType"] != "minecraftModpack":
+            return None
+        mc = m["minecraft"]
+        loaders = mc.get("modLoaders") or []
+        main = next((x for x in loaders if x.get("primary")), loaders[0] if loaders else {"id": "vanilla"})
+        ram, mods = mc.get("recommendedRam"), len(m.get("files") or [])
+        # shortcut: a guess from the mod count when the author gives no figure, change it if packs run out of memory
+        memory = ram if isinstance(ram, int) and ram >= 2048 else 8192 if mods > 150 else 6144
+        return {"name": str(m.get("name") or "Modpack")[:48], "mc": str(mc["version"]), "loader": main["id"].split("-")[0],
+                "mods": mods, "memory_mb": memory}
+    except (KeyError, TypeError, AttributeError, ValueError):
+        return None
+
+
 def describe(path: Path):
-    """What's in an upload: {"kind": "mrpack"|"world"|"server", "worlds": [...], "files": n}."""
+    """What's in an upload: {"kind": "mrpack"|"curseforge"|"world"|"server", "worlds": [...], "files": n}."""
     if path.suffix == ".mrpack":
         return {"kind": "mrpack", "worlds": [], "files": 1}
     try:
         with zipfile.ZipFile(path) as z:
             names = [n.replace("\\", "/") for n in z.namelist()]
+            pack = read_cf_pack(z)
     except zipfile.BadZipFile:
         raise DownloadError("That isn't a zip file.") from None
     if "modrinth.index.json" in names:
         return {"kind": "mrpack", "worlds": [], "files": len(names)}
+    if pack:
+        return {"kind": "curseforge", "worlds": [], "files": len(names), "pack": pack}
     worlds = sorted({n[: -len("level.dat")].rstrip("/") for n in names if n.endswith("level.dat") and "/." not in n})
     server_marks = ("server.properties", "eula.txt", "libraries/", "mods/", "plugins/", "run.sh", "run.bat")
     is_server = any(any(m in n for m in server_marks) for n in names)

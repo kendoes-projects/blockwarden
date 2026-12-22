@@ -451,7 +451,11 @@
       ['ns-name', 'ns-port'].forEach((id) => $(id).addEventListener('input', summary));
       wireDrop('ns-up-drop', 'ns-up-file', 'ns-up-state', (r, s) => {
         W.upload = r;
-        s.textContent = `${r.name} (${fmtBytes(r.size)}): ${r.kind === 'mrpack' ? 'a Modrinth modpack' : r.kind === 'server' ? 'server files' : 'looks like just a world. Use “Bring a world” for that'}`;
+        s.textContent = `${r.name} (${fmtBytes(r.size)}): ${r.kind === 'mrpack' ? 'a Modrinth modpack' : r.kind === 'curseforge' ? `${r.pack.name}, a CurseForge pack for Minecraft ${r.pack.mc} (${r.pack.loader}, ${r.pack.mods} mods)` : r.kind === 'server' ? 'server files' : 'looks like just a world. Use “Bring a world” for that'}`;
+        if (r.pack) {
+          if (!$('ns-name').value.trim()) $('ns-name').value = r.pack.name;
+          $('ns-mem').value = r.pack.memory_mb; memOut();
+        }
         summary();
       });
       wireDrop('ns-world-drop', 'ns-world-file', 'ns-world-state', (r, s) => {

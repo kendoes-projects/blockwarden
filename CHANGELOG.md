@@ -4,6 +4,8 @@
 
 - **Create servers from the web page.** Vanilla, Paper, Purpur, Fabric, Quilt, NeoForge or Forge in
   any published version, Modrinth and CurseForge modpacks, or your own server files or `.mrpack`.
+  A CurseForge pack `.zip` can be uploaded too (Docker installs): version, loader, Java and memory are
+  filled in from it, and mods that must be downloaded by hand are listed.
   Optionally an existing world and starter mods or plugins. Java is matched and downloaded for you.
 - **Several servers in one Blockwarden**, with a switcher in the sidebar and an All servers page.
   Each server keeps its own settings, history and backups; accounts are shared.

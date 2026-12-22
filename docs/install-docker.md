@@ -40,8 +40,9 @@ images from the registry named by `BW_REGISTRY`.
 ### What the wizard can set up
 
 Any of vanilla, Paper, Purpur, Fabric, Quilt, Forge or NeoForge in any version they publish; a
-Modrinth modpack; a CurseForge modpack (with your own free API key); or a server folder or `.mrpack`
-you upload. You can bring an existing world as a zip, and pick starter mods or plugins. The
+Modrinth modpack; a CurseForge modpack (with your own free API key); or a CurseForge pack
+`.zip`, `.mrpack` or server folder you upload. Uploaded CurseForge packs for Minecraft 1.16 and older
+need your API key. You can bring an existing world as a zip, and pick starter mods or plugins. The
 container downloads Minecraft, the loader and the pack itself the first time it starts, which can
 take a few minutes; the wizard shows its progress.
 
