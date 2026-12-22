@@ -8,7 +8,7 @@ from playwright.async_api import async_playwright
 
 BASE, USER, PASSWORD, OUT = sys.argv[1], sys.argv[2], sys.argv[3], Path(sys.argv[4])
 PAGES = sys.argv[5].split(",") if len(sys.argv) > 5 else ["overview", "console", "players", "mods", "performance", "automation", "world", "configs", "crashes", "settings"]
-LOOKS = sys.argv[6].split(",") if len(sys.argv) > 6 else ["overgrown:light", "overgrown:dark", "nether:dark", "end:dark"]
+LOOKS = sys.argv[6].split(",") if len(sys.argv) > 6 else ["stone:light", "stone:dark", "overgrown:light", "overgrown:dark", "nether:dark", "end:dark"]
 SIZES = {"phone": (390, 844), "tablet": (820, 1180), "desktop": (1440, 900)}
 
 

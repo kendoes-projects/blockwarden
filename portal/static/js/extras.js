@@ -363,7 +363,7 @@
     $$('[data-look-pick]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.lookPick === lookPref)));
     $$('[data-theme-pref]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.themePref === themePref)));
     $$('[data-deco-pref]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.decoPref === decoPref)));
-    const row = $('daynight-row'); if (row) row.hidden = lookPref !== 'overgrown';
+    $('daynight-row').hidden = !hasDayNight(); $('deco-row').hidden = lookPref === 'stone';
   }
   function openSettingsAnchor() {
     const [page, anchor] = location.hash.replace('#', '').split('#');

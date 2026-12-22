@@ -17,6 +17,9 @@
 - Docker Compose no longer bundles a Minecraft server: add one from the web page instead.
   `compose.existing.yml` still attaches to a container you already run.
 - Linux installs run each added server as a `blockwarden-mc@<name>` systemd service.
+- **New default look, Stone**: frosted glass over a stone wall, chunky buttons and pixel lettering, with
+  Day and Night. Overgrown, Nether and End are still there; a look you already picked is kept.
+- Fixed player heads, filter buttons and remove buttons that had lost their styling in every look.
 - Updated Pillow, Starlette, FastAPI, uvicorn and python-multipart, which had known security problems, and
   removed code, styles and pictures nothing used.
 

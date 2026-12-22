@@ -7,7 +7,7 @@ roll back the world, and moderate players, from a phone or a desktop browser.
 It works with Forge, NeoForge, Fabric, Quilt, Paper, Purpur, Folia, Spigot and vanilla servers, on
 Windows, Linux and Docker (including Unraid), and one Blockwarden can look after several servers.
 
-![Overview page in the Overgrown theme](docs/screenshots/overgrown-overview.webp)
+![Overview page in the Stone theme](docs/screenshots/stone-overview.webp)
 
 ## What it does
 
@@ -46,17 +46,18 @@ every change so a bad edit can be rolled back.
 
 ## Themes
 
-Three looks, chosen per browser under Settings → Theme. Overgrown has a day and a night version
-(or follows the system); Nether and End are always dark.
+Four looks, chosen per browser under Settings → Look. Stone (the default) and Overgrown have a day
+and a night version (or follow the system); Nether and End are always dark. Stone is frosted glass
+over a stone wall with chunky pixel buttons, and has no extra decorations.
 
-Each look comes with full decorations: block-textured frames, moss, vines and chorus growing over
+The other three come with full decorations: block-textured frames, moss, vines and chorus growing over
 the panels, glowstone and ender-eye corners, a nether-portal top bar, lava along the window and
-pixel lettering throughout. Switch them to Simple under Settings → Theme → Decorations for a
+pixel lettering throughout. Switch them to Simple under Settings → Look → Decorations for a
 calmer panel. On Automatic (the default) phones get Simple and bigger screens get Full.
 
-| Overgrown at night | Nether | End |
-| --- | --- | --- |
-| ![](docs/screenshots/overgrown-night-players.webp) | ![](docs/screenshots/nether-players.webp) | ![](docs/screenshots/end-mods.webp) |
+| Stone at night | Overgrown | Nether | End |
+| --- | --- | --- | --- |
+| ![](docs/screenshots/stone-night-players.webp) | ![](docs/screenshots/overgrown-overview.webp) | ![](docs/screenshots/nether-players.webp) | ![](docs/screenshots/end-mods.webp) |
 
 <img src="docs/screenshots/phone-overview.webp" alt="Overview on a phone" width="260" align="right">
 

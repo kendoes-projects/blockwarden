@@ -199,20 +199,21 @@ function playerHead(name, size = '') {
   return head;
 }
 
-/* ---------------- theme: which look (Overgrown, Nether, End) and, for Overgrown, day or night ---------------- */
+/* ---------------- theme: which look, and day or night for the looks that have both ---------------- */
 const THEME_KEY = 'bw-daynight', THEME_PREFS = ['system', 'light', 'dark'];
 const THEME_NAMES = { light: 'Day', dark: 'Night', system: 'Auto' }, THEME_ICONS = { light: 'sun', dark: 'moon', system: 'auto' };
 const lightQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: light)') : null;
 let themePref = THEME_PREFS.includes(load(THEME_KEY)) ? load(THEME_KEY) : 'system';
-const BAR_COLOURS = { overgrown: { light: '#24361a', dark: '#1a2812' }, nether: '#2b1112', end: '#1a1424' };
+const BAR_COLOURS = { stone: { light: '#d0d0d4', dark: '#2c2c32' }, overgrown: { light: '#24361a', dark: '#1a2812' }, nether: '#2b1112', end: '#1a1424' };
+function hasDayNight() { return typeof BAR_COLOURS[lookPref] !== 'string'; }   // Nether and End are always dark
 function applyTheme() {
   const theme = themePref === 'system' ? (lightQuery && lightQuery.matches ? 'light' : 'dark') : themePref;
   const root = document.documentElement;
-  root.dataset.theme = lookPref === 'overgrown' ? theme : 'dark';         // Nether and End are always dark
+  root.dataset.theme = hasDayNight() ? theme : 'dark';
   const bar = BAR_COLOURS[lookPref];
-  document.querySelector('meta[name="theme-color"]').setAttribute('content', typeof bar === 'string' ? bar : bar[root.dataset.theme]);
+  document.querySelector('meta[name="theme-color"]').setAttribute('content', hasDayNight() ? bar[root.dataset.theme] : bar);
   const t = $('theme-toggle');
-  t.hidden = lookPref !== 'overgrown';
+  t.hidden = !hasDayNight();
   t.replaceChildren(icon(THEME_ICONS[themePref]), el('span', '', THEME_NAMES[themePref]));
   t.title = `Day or night: ${THEME_NAMES[themePref]}`;
   App.emit('theme');
@@ -234,8 +235,8 @@ function applyLogo(v) {
 }
 async function loadLogo() { try { const r = await fetch('/api/logo', { credentials: 'same-origin' }); if (r.ok) applyLogo((await r.json()).version); } catch {} }
 
-const LOOK_KEY = 'bw-look', LOOKS = ['overgrown', 'nether', 'end'], LOOK_NAMES = { overgrown: 'Overgrown', nether: 'Nether', end: 'End' };
-let lookPref = LOOKS.includes(load(LOOK_KEY)) ? load(LOOK_KEY) : 'overgrown';
+const LOOK_KEY = 'bw-look', LOOKS = ['stone', 'overgrown', 'nether', 'end'], LOOK_NAMES = { stone: 'Stone', overgrown: 'Overgrown', nether: 'Nether', end: 'End' };
+let lookPref = LOOKS.includes(load(LOOK_KEY)) ? load(LOOK_KEY) : 'stone';
 function applyStyle() {
   document.documentElement.dataset.look = lookPref;
   const pick = document.getElementById('look-pick'); if (pick) pick.value = lookPref;
@@ -244,13 +245,13 @@ function applyStyle() {
   applyDeco();
   App.emit('style');
 }
-function setStylePref(p) { lookPref = LOOKS.includes(p) ? p : 'overgrown'; store(LOOK_KEY, lookPref); applyStyle(); }
+function setStylePref(p) { lookPref = LOOKS.includes(p) ? p : 'stone'; store(LOOK_KEY, lookPref); applyStyle(); }
 /* decorations: full (block frames, growth, scenery), simple, or automatic (full except on phones) */
 const DECO_KEY = 'bw-deco', DECOS = ['auto', 'full', 'simple'];
 let decoPref = DECOS.includes(load(DECO_KEY)) ? load(DECO_KEY) : 'auto';
 const phoneQuery = window.matchMedia ? window.matchMedia('(max-width: 900px)') : null;
 function applyDeco() {
-  const full = decoPref === 'full' || (decoPref === 'auto' && !(phoneQuery && phoneQuery.matches));
+  const full = lookPref !== 'stone' && (decoPref === 'full' || (decoPref === 'auto' && !(phoneQuery && phoneQuery.matches)));   // Stone has none
   document.documentElement.dataset.deco = full ? 'full' : 'simple';
   App.emit('deco');
 }

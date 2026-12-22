@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-look="overgrown" data-theme="light">
+<html lang="en" data-look="stone" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -9,6 +9,7 @@
   <title>Blockwarden</title>
   <link rel="stylesheet" href="/static/css/base.css?v=100">
   <link rel="stylesheet" href="/static/css/pages.css?v=100">
+  <link rel="stylesheet" href="/static/css/themes/stone.css?v=100">
   <link rel="stylesheet" href="/static/css/themes/overgrown.css?v=100">
   <link rel="stylesheet" href="/static/css/themes/nether.css?v=100">
   <link rel="stylesheet" href="/static/css/themes/end.css?v=100">
@@ -128,6 +129,7 @@
         <div class="look-row">
           <label class="sr-only" for="look-pick">Theme</label>
           <select class="select input-sm" id="look-pick" aria-label="Theme">
+            <option value="stone">Stone</option>
             <option value="overgrown">Overgrown</option>
             <option value="nether">Nether</option>
             <option value="end">End</option>
@@ -821,19 +823,20 @@
                 <header class="card-head"><div><h2>Theme</h2><p>Saved in this browser only, so everyone can pick their own</p></div></header>
                 <div class="pad">
                   <div class="look-cards" role="radiogroup" aria-label="Theme">
-                    <button type="button" role="radio" class="look-card" data-look-pick="overgrown" aria-checked="true"><span class="look-swatch look-overgrown" aria-hidden="true"></span><strong>Overgrown</strong><small>Oak, birch and moss. Day and night.</small></button>
+                    <button type="button" role="radio" class="look-card" data-look-pick="stone" aria-checked="true"><span class="look-swatch look-stone" aria-hidden="true"></span><strong>Stone</strong><small>Frosted glass over a stone wall. Day and night.</small></button>
+                    <button type="button" role="radio" class="look-card" data-look-pick="overgrown" aria-checked="false"><span class="look-swatch look-overgrown" aria-hidden="true"></span><strong>Overgrown</strong><small>Oak, birch and moss. Day and night.</small></button>
                     <button type="button" role="radio" class="look-card" data-look-pick="nether" aria-checked="false"><span class="look-swatch look-nether" aria-hidden="true"></span><strong>Nether</strong><small>Netherrack, blackstone and lava.</small></button>
                     <button type="button" role="radio" class="look-card" data-look-pick="end" aria-checked="false"><span class="look-swatch look-end" aria-hidden="true"></span><strong>End</strong><small>Purpur, end stone and the void.</small></button>
                   </div>
                   <div class="daynight-row" id="daynight-row">
-                    <span class="field-label">Overgrown at</span>
+                    <span class="field-label">Day or night</span>
                     <div class="segmented" role="radiogroup" aria-label="Day or night">
                       <button type="button" role="radio" data-theme-pref="light" aria-checked="false"><svg class="ico"><use href="#i-sun"/></svg>Day</button>
                       <button type="button" role="radio" data-theme-pref="dark" aria-checked="false"><svg class="ico"><use href="#i-moon"/></svg>Night</button>
                       <button type="button" role="radio" data-theme-pref="system" aria-checked="true"><svg class="ico"><use href="#i-auto"/></svg>Match device</button>
                     </div>
                   </div>
-                  <div class="daynight-row">
+                  <div class="daynight-row" id="deco-row">
                     <span class="field-label">Decorations</span>
                     <div class="segmented" role="radiogroup" aria-label="Decorations">
                       <button type="button" role="radio" data-deco-pref="auto" aria-checked="true">Automatic</button>
@@ -972,7 +975,7 @@
         <a href="#settings" class="more-link" data-nav="settings"><svg class="ico"><use href="#i-gear"/></svg><span>Settings</span></a>
         <a href="#servers" class="more-link" data-nav="servers"><svg class="ico"><use href="#i-server"/></svg><span>All servers</span></a>
         <button type="button" class="more-link" id="more-theme"><svg class="ico"><use href="#i-auto"/></svg><span>Appearance</span></button>
-        <button type="button" class="more-link" id="more-style"><svg class="ico"><use href="#i-star"/></svg><span>Theme: Overgrown</span></button>
+        <button type="button" class="more-link" id="more-style"><svg class="ico"><use href="#i-star"/></svg><span>Theme: Stone</span></button>
       </div>
       <div class="more-foot"><span id="more-me">Signed in</span><button type="button" class="btn btn-secondary btn-sm" id="more-logout"><svg class="ico"><use href="#i-logout"/></svg><span>Sign out</span></button></div>
     </dialog>

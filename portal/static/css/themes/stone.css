@@ -1,0 +1,131 @@
+/* =====================================================================
+   Blockwarden theme · Stone (default)
+   The original portal's look: frosted glass panels over a stone wall with soft colour behind it,
+   chunky grey buttons and pixel lettering. Day and Night. It has no extra decorations.
+   Fonts: Tiny5 and VT323, SIL Open Font License (see fonts/).
+   ===================================================================== */
+@font-face { font-family: 'Tiny5'; font-weight: 100 900; font-display: swap; src: url(/static/fonts/tiny5-latin-400-normal.woff2) format('woff2'); }
+@font-face { font-family: 'VT323'; font-weight: 400; font-display: swap; src: url(/static/fonts/vt323-latin-400-normal.woff2) format('woff2'); }
+
+:root[data-look="stone"] {
+  --font: 'Tiny5', system-ui, sans-serif; --font-pixel: var(--font); --mono: 'VT323', ui-monospace, Consolas, monospace; --mono-pixel: var(--mono);
+  --bg: #8f8f92; --bg-tex: url(/static/img/deco/stone/day.png); --bg-shade: linear-gradient(rgba(255, 255, 255, .25), rgba(255, 255, 255, .05));
+  --glow-1: rgba(255, 149, 0, .32); --glow-2: rgba(90, 150, 255, .28); --glow-3: rgba(255, 95, 130, .16); --glow-4: rgba(80, 210, 200, .18);
+  --glass: rgba(214, 214, 218, .72); --glass-streak: rgba(255, 255, 255, .45);
+  --surface: #d0d0d4; --surface-2: rgba(255, 255, 255, .35); --surface-head: rgba(190, 190, 196, .6); --well: #b9b9be; --sunk: #5f5f62;
+  --outline: #000; --divider: #8b8b8b; --divider-hi: #e0e0e0; --edge-hi: rgba(255, 255, 255, .95); --edge-lo: rgba(60, 60, 70, .55);
+  --text: #1e1e1e; --text-2: #333336; --text-3: #434347; --link: #174273; --shadow-text: none;
+  --accent: #3c8527; --accent-hi: #4a9a33; --accent-lo: #1d4d13; --accent-text: #fff;
+  --btn: #d0d1d4; --btn-hover: #e6e7ea; --btn-lo: #58585a; --btn-text: #1e1e1f; --bevel-hi: rgba(255, 255, 255, .7); --bevel-lo: var(--btn-lo);
+  --green: #3c8527; --green-lo: #1d4d13; --red: #c33636; --red-hover: #d64545; --danger-text: #9c1010;
+  --ok: #1f5c0e; --ok-bg: #cfe6c4; --ok-edge: #2f7d1a; --warn: #6a4b00; --warn-bg: #f3e2a0; --warn-edge: #8a6d00;
+  --bad-bg: #f2cdc9; --bad-edge: #b31414; --info: #1d4f8f; --info-bg: #d3dfef; --info-edge: #2f5f9e;
+  --input-bg: #000; --input-border: #8b8b8b; --focus: #fff;
+  --term-bg: #0b0b0c; --term-text: #e0e0e0; --term-dim: #9a9a9a; --term-warn: #ff5; --term-err: #ff6b6b; --term-cmd: #fa0; --term-join: #5f5;
+  --nav-bg: #d0d0d4; --nav-text: var(--text); --nav-text-2: var(--text-2); --nav-hover: rgba(255, 255, 255, .5);
+  --nav-active: #f6f6f8; --nav-active-edge: #b85c00; --nav-active-text: var(--btn-text);
+  --bar-bg: var(--glass); --bar-text: var(--text); --bar-text-2: var(--text-2); --sidebar-w: 254px;
+}
+:root[data-look="stone"][data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #111114; --bg-tex: url(/static/img/deco/stone/night.png); --bg-shade: linear-gradient(rgba(8, 8, 12, .45), rgba(4, 4, 8, .7));
+  --glow-1: rgba(255, 138, 30, .3); --glow-2: rgba(124, 92, 255, .22); --glow-3: rgba(255, 72, 72, .14); --glow-4: rgba(40, 140, 255, .14);
+  --glass: rgba(44, 44, 50, .66); --glass-streak: rgba(255, 255, 255, .1);
+  --surface: #2c2c32; --surface-2: rgba(70, 70, 78, .45); --surface-head: rgba(72, 73, 78, .55); --well: #1e1e1f; --sunk: #1e1e1f;
+  --divider: #1e1e1f; --divider-hi: #444546; --edge-hi: rgba(255, 255, 255, .22); --edge-lo: rgba(0, 0, 0, .45);
+  --text: #fff; --text-2: #d0d1d4; --text-3: #b0b1b5; --link: #9cc3ff; --shadow-text: 2px 2px 0 rgba(0, 0, 0, .55);
+  --danger-text: #ff8a8a; --ok: #8fe06c; --ok-bg: #1f3317; --ok-edge: #3c8527; --warn: #ffd83d; --warn-bg: #463a10; --warn-edge: #a88420;
+  --bad-bg: #431616; --bad-edge: #c33636; --info: #9cc3ff; --info-bg: #17263b; --info-edge: #4a74ad;
+  --nav-active: var(--btn); --nav-bg: #2c2c32; --nav-hover: rgba(255, 255, 255, .12);
+}
+
+/* the wall, with four soft lights behind the glass */
+:root[data-look="stone"] body {
+  font-size: 17px; line-height: 1.4; -webkit-font-smoothing: none; font-synthesis: none; image-rendering: pixelated;
+  background-image: radial-gradient(38% 42% at 12% 8%, var(--glow-1), transparent 70%), radial-gradient(34% 40% at 88% 14%, var(--glow-2), transparent 70%),
+    radial-gradient(40% 44% at 70% 92%, var(--glow-3), transparent 70%), radial-gradient(36% 38% at 18% 82%, var(--glow-4), transparent 70%), var(--bg-shade), var(--bg-tex);
+  background-size: auto, auto, auto, auto, auto, 64px 64px;
+}
+:root[data-look="stone"] :is(code, .code, .mono, .terminal, .command input, .prompt, .sky-clock, .chip[data-command]) { font-family: var(--mono); font-size-adjust: none; }
+:root[data-look="stone"] :is(.terminal, .code, textarea.code) { font-size: 18px; line-height: 1.2; }
+:root[data-look="stone"] .ico { stroke-width: 2; stroke-linecap: square; stroke-linejoin: miter; }
+
+/* Tiny5 is a small face: scale it up everywhere the console font isn't used */
+:root[data-look="stone"] body, :root[data-look="stone"] body *:not(.terminal *, code *, .code *) { font-size-adjust: ex-height .6; }
+
+/* panels: glass with a hard bevel and two streaks of light */
+:root[data-look="stone"] :is(.card, .stat, .login-card, .statusbar, .sidebar) {
+  background: var(--glass); border: 2px solid var(--outline);
+  box-shadow: inset 2px 2px 0 var(--edge-hi), inset -2px -2px 0 var(--edge-lo), 4px 4px 0 rgba(0, 0, 0, .35);
+  -webkit-backdrop-filter: blur(18px) saturate(170%); backdrop-filter: blur(18px) saturate(170%);
+}
+:root[data-look="stone"] :is(.card, .stat, .login-card, .statusbar, .sidebar)::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(135deg, transparent 0 40px, var(--glass-streak) 40px 56px, transparent 56px 72px, var(--glass-streak) 72px 80px, transparent 80px);
+}
+:root[data-look="stone"] :is(.dialog, .sheet) { border: 2px solid var(--outline); box-shadow: inset 2px 2px 0 var(--edge-hi), inset -2px -2px 0 var(--edge-lo), 4px 4px 0 rgba(0, 0, 0, .35); }
+:root[data-look="stone"] .card-head { margin: 2px 2px 0; padding: 12px 14px 12px 16px; border-bottom: 2px solid var(--outline); }
+:root[data-look="stone"] .card-head + * { margin-top: 12px; }
+:root[data-look="stone"] :is(.card-foot, .log-row + .log-row, .tr + .tr) { box-shadow: inset 0 2px 0 var(--divider-hi); }
+:root[data-look="stone"] :is(h1, h2, h3, .brand-name, .sb-title, .stat-value, .nav-link:not(.active)) { text-shadow: var(--shadow-text); }
+:root[data-look="stone"] h2 { font-size: 21px; }
+:root[data-look="stone"] .stat-value { font-size: 34px; }
+
+/* side menu and top bar float over the wall */
+@media (min-width: 901px) {
+  :root[data-look="stone"] .sidebar { top: 14px; height: calc(100vh - 28px); margin: 14px 0 14px 14px; padding: 16px 12px 12px; }
+  :root[data-look="stone"] .statusbar { top: 14px; margin: 14px 24px 0; padding: 12px 18px; }
+  :root[data-look="stone"] .container { padding: 14px 24px 40px; gap: 14px; max-width: 1368px; }
+  :root[data-look="stone"] :is(.page, .grid-2, .stack, .settings-grid, .stats) { gap: 14px; }
+}
+:root[data-look="stone"] .sb-title { font-size: 28px; }
+:root[data-look="stone"] .nav { gap: 6px; }
+:root[data-look="stone"] :is(.nav-link, .ghost-btn, .sidebar .select) {
+  min-height: 38px; padding-bottom: 3px; background-color: var(--surface-head); color: var(--text); border: 2px solid var(--outline); font-size: 17px;
+  box-shadow: inset 2px 2px 0 var(--edge-hi), inset 0 -3px 0 var(--edge-lo);
+}
+:root[data-look="stone"] :is(.nav-link, .ghost-btn):hover { background-color: var(--nav-hover); }
+:root[data-look="stone"] .nav-link.active { background: var(--nav-active); color: var(--btn-text); box-shadow: inset 2px 2px 0 var(--bevel-hi), inset 0 -3px 0 var(--btn-lo); }
+:root[data-look="stone"] .sidebar-foot { border-top: 0; grid-template-columns: minmax(0, 1fr); }
+:root[data-look="stone"] .look-row { grid-template-columns: minmax(0, 1fr) auto; }
+:root[data-look="stone"] .look-row :is(.select, .ghost-btn) { font-size: 15px; padding-left: 10px; padding-right: 10px; }
+:root[data-look="stone"] .look-row .select { background-position: calc(100% - 13px) 50%, calc(100% - 8px) 50%; }
+:root[data-look="stone"] .server-chip { padding: 10px 12px; background: var(--sunk); color: #fff; box-shadow: inset 2px 2px 0 var(--edge-lo), inset -2px -2px 0 var(--edge-hi); }
+:root[data-look="stone"] .server-chip span:not(.dot) { color: #dcdcdc; }
+
+/* buttons: a thick bottom edge that sinks when pressed */
+:root[data-look="stone"] :is(.btn, .tab, .chip, .toggle-chip, .qa) { padding-bottom: 4px; box-shadow: inset 0 -4px 0 var(--btn-lo), inset 2px 2px 0 var(--bevel-hi); }
+:root[data-look="stone"] :is(.btn, .qa):active:not(:disabled) { padding-top: 4px; padding-bottom: 0; box-shadow: inset 0 -1px 0 var(--btn-lo), inset 2px 2px 0 rgba(0, 0, 0, .15); }
+:root[data-look="stone"] .qa:not(:disabled) { padding-block: 6px 10px; }
+:root[data-look="stone"] .statusbar .btn-secondary { --btn: #d0d1d4; --btn-hover: #e6e7ea; --btn-lo: #58585a; --btn-text: #1e1e1f; border-color: var(--outline); }
+:root[data-look="stone"] :is(.btn-primary, .chip.active, .chip[aria-pressed="true"]) { --btn-lo: var(--accent-lo); --bevel-hi: rgba(255, 255, 255, .28); }
+:root[data-look="stone"] :is(.btn-danger, .btn-danger-solid) { --btn: var(--red); --btn-hover: var(--red-hover); --btn-lo: #6b1414; --btn-text: #fff; --bevel-hi: rgba(255, 255, 255, .25); }
+:root[data-look="stone"] .btn:disabled { opacity: 1; filter: none; background: #6b6b6d; color: #c4c4c6; box-shadow: inset 0 -4px 0 #48494a; }
+:root[data-look="stone"] .tab[aria-selected="true"], :root[data-look="stone"] .tab.active { background: var(--accent); color: #fff; box-shadow: inset 0 -1px 0 var(--accent-lo), inset 2px 2px 0 rgba(0, 0, 0, .2); }
+:root[data-look="stone"] .toggle-chip[aria-pressed="true"] { background: #b85c00; color: #fff; box-shadow: inset 0 -3px 0 #6b3500; }
+:root[data-look="stone"] .badge { background: var(--btn); color: var(--btn-text); border-color: var(--outline); box-shadow: inset 0 -3px 0 var(--btn-lo); }
+:root[data-look="stone"] .badge[data-tone="ok"] { --btn: var(--green); --btn-lo: var(--green-lo); --btn-text: #fff; }
+:root[data-look="stone"] .badge[data-tone="bad"] { --btn: var(--red); --btn-lo: #6b1414; --btn-text: #fff; }
+
+:root[data-look="stone"] .count-dim { min-width: 22px; padding: 3px 6px; background: #3a3a3b; color: #fff; }
+:root[data-look="stone"] .footer { color: var(--text); }
+
+/* sunken parts and black text boxes, on both Day and Night */
+:root[data-look="stone"] :is(.input, .select, .search input, .command, .command input) { color: #fff; }
+:root[data-look="stone"] :is(.select option) { background: #1e1e1f; color: #fff; }
+:root[data-look="stone"] :is(.input, .search input, .command input)::placeholder { color: #a9a9ab; }
+:root[data-look="stone"] .search .ico { color: #a9a9ab; }
+:root[data-look="stone"] .sidebar .select { color: var(--text); }
+:root[data-look="stone"] :is(.sky, .switches) { background: var(--sunk); color: #fff; box-shadow: inset 2px 2px 0 var(--edge-lo), inset -2px -2px 0 var(--edge-hi); }
+:root[data-look="stone"] :is(.sky-now div span, .sky-ticks, .switches .switch-row small) { color: #dcdcdc; }
+:root[data-look="stone"] .meter { height: 12px; background: #1e1e1f; }
+:root[data-look="stone"] .meter > div:not([data-level]) {   /* the experience bar */
+  background: repeating-linear-gradient(90deg, transparent 0 22px, rgba(0, 0, 0, .55) 22px 24px), linear-gradient(#c6ff6b 0 30%, #80e020 30% 70%, #4f9a10 70%); box-shadow: none;
+}
+
+@media (max-width: 900px) {
+  :root[data-look="stone"] .statusbar { border-width: 0 0 2px; box-shadow: inset 0 -2px 0 var(--edge-lo); }
+  :root[data-look="stone"] .stat-value { font-size: 28px; }
+}
+@media (prefers-reduced-transparency: reduce) { :root[data-look="stone"], :root[data-look="stone"][data-theme="dark"] { --glass: var(--surface); } }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { :root[data-look="stone"], :root[data-look="stone"][data-theme="dark"] { --glass: var(--surface); } }
