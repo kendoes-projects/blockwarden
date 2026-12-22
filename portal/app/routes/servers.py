@@ -6,6 +6,7 @@ import time
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import FileResponse
 
 from .. import agent_client, config, db, registry, servertype
 from ..auth import current_user, require
@@ -56,6 +57,17 @@ def _props_port(s):
     return None
 
 
+def _logo(s):
+    return Path(s["config_dir"]) / "logo.png"   # written by that server's own copy (Settings → Logo)
+
+
+def _logo_version(s):
+    try:
+        return int(_logo(s).stat().st_mtime)
+    except OSError:
+        return 0
+
+
 def _summary(s, st):
     spec = s.get("spec") or {}
     found = _detect_cached(s) if s["status"] == "ready" else {}
@@ -67,7 +79,7 @@ def _summary(s, st):
             "mc_version": found.get("mc_version") or spec.get("mc"),
             "port": spec.get("game_port") or _props_port(s), "running": bool(st.get("running")), "state": st.get("state"),
             "started_at": st.get("started_at"), "error": st.get("error"),
-            "panel": w.state if w else None,
+            "panel": w.state if w else None, "logo": _logo_version(s),
             "job": {"id": job["id"], "status": job["status"], "step": job["step"], "error": job["error"]} if job else None}
 
 
@@ -77,6 +89,14 @@ async def list_servers(user=Depends(current_user)):
     live = await asyncio.gather(*(_live(s) for s in servers))
     return {"servers": [_summary(s, st) for s, st in zip(servers, live, strict=True)],
             "can_manage": "servers" in user["perms"]}
+
+
+@router.get("/api/servers/{slug}/logo.png")
+async def server_logo(slug: str, user=Depends(current_user)):
+    s = registry.get(slug)
+    if not s or not _logo(s).is_file():
+        raise HTTPException(404, "That server has no picture.")
+    return FileResponse(_logo(s), media_type="image/png")
 
 
 @router.get("/api/servers/new/info")

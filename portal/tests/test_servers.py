@@ -291,3 +291,16 @@ async def test_mods_to_download_by_hand_are_listed(tmp_path, monkeypatch):
     with pytest.raises(create.CreateError, match="by hand"):
         await create._wait_started({"slug": "x"}, {"control": "docker"}, lambda line, *_: said.append(line))
     assert "some.jar" in said[0]
+
+
+def test_each_server_serves_its_own_picture(tmp_path, monkeypatch):
+    from app.routes import servers
+
+    (tmp_path / "a").mkdir()
+    (tmp_path / "a" / "logo.png").write_bytes(b"png")
+    monkeypatch.setattr(registry, "get", lambda slug: {"config_dir": str(tmp_path / slug)} if slug in ("a", "b") else None)
+    assert asyncio.run(servers.server_logo("a", user={})).path == tmp_path / "a" / "logo.png"
+    assert servers._logo_version({"config_dir": str(tmp_path / "b")}) == 0
+    for slug in ("b", "nope"):
+        with pytest.raises(HTTPException):
+            asyncio.run(servers.server_logo(slug, user={}))

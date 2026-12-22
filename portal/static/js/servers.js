@@ -5,6 +5,26 @@
     ['container', 'Container'], ['world', 'World'], ['starters', 'Add-ons'], ['settings', 'Settings'], ['starting', 'First start'], ['done', 'Ready']];
   const CONTROL_NAMES = { docker: 'Docker', systemd: 'systemd service', process: 'run by Blockwarden' };
 
+  function serverPic(s) {
+    if (!s.logo) return icon('logo', 'server-pic');
+    const img = el('img', 'server-pic'); img.alt = ''; img.src = `/api/servers/${s.slug}/logo.png?v=${s.logo}`;
+    return img;
+  }
+
+  function changePicture(s) {
+    const input = el('input'); input.type = 'file'; input.accept = 'image/png,image/jpeg,image/gif,image/webp';
+    input.addEventListener('change', async () => {
+      const body = new FormData(); body.append('file', input.files[0]);
+      try {
+        const d = await api('logo', { method: 'POST', body, headers: { 'X-Blockwarden-Server': s.slug } });
+        if (s.slug === serverSlug()) applyLogo(d.version);
+        tell(`New picture saved for ${s.name}.`, false, { title: 'Server picture', icon: 'star' });
+        renderServers();
+      } catch (e) { tell(e.message, true); }
+    });
+    input.click();
+  }
+
   function stateLine(s) {
     if (s.status === 'creating') return { tone: 'pending', text: s.job?.step ? `Setting up: ${s.job.step}` : 'Setting up…' };
     if (s.status === 'failed') return { tone: 'bad', text: 'Setup failed' };
@@ -28,7 +48,7 @@
       const dot = el('span', 'dot'); dot.dataset.tone = st.tone;
       const txt = el('span', 'switch-text');
       txt.append(el('strong', '', s.name), el('small', '', [s.loader_label && `${s.loader_label} ${s.mc_version || ''}`.trim(), st.text].filter(Boolean).join(' · ')));
-      b.append(dot, txt);
+      b.append(serverPic(s), dot, txt);
       if (s.slug === serverSlug()) b.append(el('span', 'switch-here', 'Open'));
       b.disabled = s.status !== 'ready';
       b.addEventListener('click', () => { closeSheet(); if (s.slug !== serverSlug()) switchServer(s.slug); });
@@ -67,7 +87,7 @@
     const head = el('header', 'card-head');
     const t = el('div');
     t.append(el('h2', '', s.name), el('p', '', [s.loader_label ? `${s.loader_label} ${s.mc_version || ''}`.trim() : 'Minecraft', s.port && `port ${s.port}`, CONTROL_NAMES[s.control]].filter(Boolean).join(' · ')));
-    head.append(t);
+    head.append(serverPic(s), t);
     const badge = el('span', 'badge'); badge.dataset.tone = st.tone; badge.append(el('span', 'dot'), el('span', '', st.text));
     head.append(badge);
     card.append(head);
@@ -81,6 +101,7 @@
       if (s.slug === serverSlug()) actions.append(btn('Open', 'btn btn-primary btn-sm', () => { location.hash = '#overview'; }, 'overview'));
       else actions.append(btn('Switch to it', 'btn btn-primary btn-sm', () => switchServer(s.slug), 'overview'));
     }
+    if (s.status === 'ready' && App.can('settings')) actions.append(btn('Change picture', 'btn btn-ghost btn-sm', () => changePicture(s), 'edit'));
     if (canManage) {
       actions.append(btn('Rename', 'btn btn-ghost btn-sm', () => renameServer(s), 'edit'));
       if (s.status !== 'creating') actions.append(btn(s.legacy ? 'Remove from list' : 'Remove', 'btn btn-ghost btn-sm btn-danger', () => removeServer(s), 'trash'));

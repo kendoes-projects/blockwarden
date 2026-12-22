@@ -2,6 +2,7 @@
 
 ## 0.10.0
 
+- **Server pictures**: each server's picture shows in the server switcher and on the Servers page, with a *Change picture* button.
 - **Textures download by themselves** when the server's `eula.txt` says `eula=true` (unless you removed them).
 - **Stone theme uses Minecraft's stone and cobblestone** once the textures are downloaded (Settings → Item pictures).
 - **Create servers from the web page.** Vanilla, Paper, Purpur, Fabric, Quilt, NeoForge or Forge in
