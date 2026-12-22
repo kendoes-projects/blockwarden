@@ -24,6 +24,7 @@ bold() { printf '\033[1m%s\033[0m\n' "$*"; }
 info() { printf '  %s\n' "$*"; }
 warn() { printf '\033[33m  ! %s\033[0m\n' "$*"; }
 die()  { printf '\033[31mERROR: %s\033[0m\n' "$*" >&2; exit 1; }
+trap 'printf "\033[31mERROR: the installer stopped at line %s: %s\033[0m\n" "$LINENO" "$BASH_COMMAND" >&2' ERR
 ask()  { local q="$1" def="${2:-}" a
   if [[ -n "${BW_QUIET:-}" ]]; then   # update.sh: keep the saved answer, no questions
     [[ -n "$def" ]] || die "No saved answer for \"$q\". Run install.sh once instead of update.sh."
@@ -31,7 +32,7 @@ ask()  { local q="$1" def="${2:-}" a
   fi
   if [[ -n "$def" ]]; then read -r -p "  $q [$def]: " a; echo "${a:-$def}"; else read -r -p "  $q: " a; echo "$a"; fi; }
 xml()  { local s="$1"; s="${s//&/&amp;}"; s="${s//</&lt;}"; s="${s//>/&gt;}"; s="${s//\"/&quot;}"; printf '%s' "$s"; }
-envof() { docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "$1" 2>/dev/null | sed -n "s/^$2=//p" | head -1; }
+envof() { docker container inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "$1" 2>/dev/null | sed -n "s/^$2=//p" | head -1; }
 
 # Options:  --backups /mnt/<other pool>/Backups/Minecraft   move world backups to another folder (another pool)
 NEW_BACKUP_DIR=""
@@ -128,13 +129,13 @@ if [[ -f "$ENV_FILE" ]]; then
   source "$ENV_FILE"
 fi
 # If you changed settings with Unraid's Edit button, prefer those.
-if docker inspect "$PORTAL" >/dev/null 2>&1; then
-  p="$(docker inspect -f '{{with index .HostConfig.PortBindings "8787/tcp"}}{{(index . 0).HostPort}}{{end}}' "$PORTAL" 2>/dev/null || true)"
+if docker container inspect "$PORTAL" >/dev/null 2>&1; then
+  p="$(docker container inspect -f '{{with index .HostConfig.PortBindings "8787/tcp"}}{{(index . 0).HostPort}}{{end}}' "$PORTAL" 2>/dev/null || true)"
   [[ -n "$p" ]] && PORTAL_PORT="$p"
   for v in SERVER_NAME MC_VERSION LOADER_VERSION TRUST_PROXY; do
     val="$(envof "$PORTAL" "$v")"; [[ -n "$val" ]] && printf -v "$v" '%s' "$val"
   done
-  b="$(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/backups"}}{{.Source}}{{end}}{{end}}' "$PORTAL" 2>/dev/null || true)"
+  b="$(docker container inspect -f '{{range .Mounts}}{{if eq .Destination "/backups"}}{{.Source}}{{end}}{{end}}' "$PORTAL" 2>/dev/null || true)"
   [[ -n "$b" ]] && BACKUP_DIR="$b"
 fi
 OLD_BACKUP_DIR="${BACKUP_DIR:-}"
@@ -146,17 +147,17 @@ echo
 # ---------- 1. Find the Minecraft container ----------
 bold "1. Minecraft server container"
 MC_CONTAINER="${MC_CONTAINER:-}"
-if ! docker inspect "$MC_CONTAINER" >/dev/null 2>&1; then
+if ! docker container inspect "$MC_CONTAINER" >/dev/null 2>&1; then
   info "Containers that look like Minecraft servers:"
   docker ps -a --format '{{.Names}}\t{{.Image}}' | grep -i minecraft | sed 's/^/    /' || true
   MC_CONTAINER="$(ask "Name of your Minecraft container")"
-  docker inspect "$MC_CONTAINER" >/dev/null 2>&1 || die "No container called '$MC_CONTAINER'."
+  docker container inspect "$MC_CONTAINER" >/dev/null 2>&1 || die "No container called '$MC_CONTAINER'."
 fi
-MC_IMAGE="$(docker inspect -f '{{.Config.Image}}' "$MC_CONTAINER")"
+MC_IMAGE="$(docker container inspect -f '{{.Config.Image}}' "$MC_CONTAINER")"
 info "Using '$MC_CONTAINER' ($MC_IMAGE)"
 [[ "$MC_IMAGE" == *itzg/minecraft-server* ]] || warn "This isn't itzg/minecraft-server. It may still work if RCON is enabled."
 
-DATA_DIR="$(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/data"}}{{.Source}}{{end}}{{end}}' "$MC_CONTAINER")"
+DATA_DIR="$(docker container inspect -f '{{range .Mounts}}{{if eq .Destination "/data"}}{{.Source}}{{end}}{{end}}' "$MC_CONTAINER")"
 if [[ -z "$DATA_DIR" || ! -d "$DATA_DIR" ]]; then
   DATA_DIR="$(ask "Full path of the Minecraft server folder on Unraid")"
   DATA_DIR="${DATA_DIR#cd }"
@@ -174,11 +175,11 @@ info "RCON: enabled on port $(prop rcon.port || true)"
 FILE_OWNER="$(stat -c '%u:%g' "$DATA_DIR/server.properties")"
 info "Files are owned by uid:gid $FILE_OWNER; Blockwarden will run as the same user."
 [[ "$FILE_OWNER" == "0:0" ]] && warn "Your Minecraft files are owned by root. Blockwarden will work, but for extra safety set UID/GID (e.g. 99/100) in the Minecraft container."
-GAME_PORT="$(docker inspect -f '{{with index .HostConfig.PortBindings "25565/tcp"}}{{(index . 0).HostPort}}{{end}}' "$MC_CONTAINER" 2>/dev/null || true)"
+GAME_PORT="$(docker container inspect -f '{{with index .HostConfig.PortBindings "25565/tcp"}}{{(index . 0).HostPort}}{{end}}' "$MC_CONTAINER" 2>/dev/null || true)"
 GAME_PORT="${GAME_PORT:-$(prop server-port)}"
 
 # Which network should Blockwarden join so it can reach Minecraft's console (RCON)?
-MC_NETWORK="$(docker inspect -f '{{.HostConfig.NetworkMode}}' "$MC_CONTAINER")"
+MC_NETWORK="$(docker container inspect -f '{{.HostConfig.NetworkMode}}' "$MC_CONTAINER")"
 PORTAL_NET="bridge"; RCON_HOST=""
 case "$MC_NETWORK" in
   default|bridge) PORTAL_NET="bridge" ;;
@@ -393,7 +394,7 @@ echo
 bold "5. Starting the apps"
 # Replace the containers from an earlier install
 for c in "$PORTAL" "$HELPER"; do
-  if docker inspect "$c" >/dev/null 2>&1; then docker rm -f "$c" >/dev/null; info "Replaced old $c."; fi
+  if docker container inspect "$c" >/dev/null 2>&1; then docker rm -f "$c" >/dev/null; info "Replaced old $c."; fi
 done
 docker network rm blockwarden-net >/dev/null 2>&1 || true
 # Anything else already using Blockwarden's port? An older copy of Blockwarden (e.g. renamed in the

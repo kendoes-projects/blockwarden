@@ -1,6 +1,6 @@
 /* =====================================================================
    Blockwarden theme · Stone (default)
-   The original portal's look: frosted glass panels over a stone wall with soft colour behind it,
+   The original portal's look: frosted glass panels over a stone and cobblestone wall with soft colour behind it,
    chunky grey buttons and pixel lettering. Day and Night. It has no extra decorations.
    Fonts: Tiny5 and VT323, SIL Open Font License (see fonts/).
    ===================================================================== */
@@ -9,7 +9,7 @@
 
 :root[data-look="stone"] {
   --font: 'Tiny5', system-ui, sans-serif; --font-pixel: var(--font); --mono: 'VT323', ui-monospace, Consolas, monospace; --mono-pixel: var(--mono);
-  --bg: #8f8f92; --bg-tex: url(/static/img/deco/stone/day.png); --bg-shade: linear-gradient(rgba(255, 255, 255, .25), rgba(255, 255, 255, .05));
+  --bg: #8f8f92; --bg-tex: url(/api/block/stone.png), url(/static/img/deco/stone/day.png); --bg-shade: linear-gradient(rgba(255, 255, 255, .25), rgba(255, 255, 255, .05));
   --glow-1: rgba(255, 149, 0, .32); --glow-2: rgba(90, 150, 255, .28); --glow-3: rgba(255, 95, 130, .16); --glow-4: rgba(80, 210, 200, .18);
   --glass: rgba(214, 214, 218, .72); --glass-streak: rgba(255, 255, 255, .45);
   --surface: #d0d0d4; --surface-2: rgba(255, 255, 255, .35); --surface-head: rgba(190, 190, 196, .6); --well: #b9b9be; --sunk: #5f5f62;
@@ -28,7 +28,7 @@
 }
 :root[data-look="stone"][data-theme="dark"] {
   color-scheme: dark;
-  --bg: #111114; --bg-tex: url(/static/img/deco/stone/night.png); --bg-shade: linear-gradient(rgba(8, 8, 12, .45), rgba(4, 4, 8, .7));
+  --bg: #111114; --bg-tex: url(/api/block/stone.png), url(/static/img/deco/stone/night.png); --bg-shade: linear-gradient(rgba(8, 8, 12, .62), rgba(4, 4, 8, .78));
   --glow-1: rgba(255, 138, 30, .3); --glow-2: rgba(124, 92, 255, .22); --glow-3: rgba(255, 72, 72, .14); --glow-4: rgba(40, 140, 255, .14);
   --glass: rgba(44, 44, 50, .66); --glass-streak: rgba(255, 255, 255, .1);
   --surface: #2c2c32; --surface-2: rgba(70, 70, 78, .45); --surface-head: rgba(72, 73, 78, .55); --well: #1e1e1f; --sunk: #1e1e1f;
@@ -44,7 +44,7 @@
   font-size: 17px; line-height: 1.4; -webkit-font-smoothing: none; font-synthesis: none; image-rendering: pixelated;
   background-image: radial-gradient(38% 42% at 12% 8%, var(--glow-1), transparent 70%), radial-gradient(34% 40% at 88% 14%, var(--glow-2), transparent 70%),
     radial-gradient(40% 44% at 70% 92%, var(--glow-3), transparent 70%), radial-gradient(36% 38% at 18% 82%, var(--glow-4), transparent 70%), var(--bg-shade), var(--bg-tex);
-  background-size: auto, auto, auto, auto, auto, 64px 64px;
+  background-size: auto, auto, auto, auto, auto, 64px 64px, 64px 64px;
 }
 :root[data-look="stone"] :is(code, .code, .mono, .terminal, .command input, .prompt, .sky-clock, .chip[data-command]) { font-family: var(--mono); font-size-adjust: none; }
 :root[data-look="stone"] :is(.terminal, .code, textarea.code) { font-size: 18px; line-height: 1.2; }
@@ -70,6 +70,11 @@
 :root[data-look="stone"] :is(h1, h2, h3, .brand-name, .sb-title, .stat-value, .nav-link:not(.active)) { text-shadow: var(--shadow-text); }
 :root[data-look="stone"] h2 { font-size: 21px; }
 :root[data-look="stone"] .stat-value { font-size: 34px; }
+
+/* side menu and top bar are cobblestone, tinted so the lettering stays readable; plain glass until the textures are downloaded */
+:root[data-look="stone"] :is(.statusbar, .sidebar) { background: linear-gradient(var(--glass), var(--glass)), url(/api/block/cobblestone.png) 0 0 / 64px 64px, var(--surface); }
+/* cards sit in a cobblestone rim */
+:root[data-look="stone"] :is(.card, .stat, .login-card) { border: 6px solid transparent; background: linear-gradient(color-mix(in srgb, var(--surface) 88%, transparent), color-mix(in srgb, var(--surface) 88%, transparent)) padding-box, url(/api/block/cobblestone.png) 0 0 / 48px 48px border-box; box-shadow: 0 0 0 2px var(--outline), inset 2px 2px 0 var(--edge-hi), inset -2px -2px 0 var(--edge-lo), 4px 4px 0 2px rgba(0, 0, 0, .35); }
 
 /* side menu and top bar float over the wall */
 @media (min-width: 901px) {

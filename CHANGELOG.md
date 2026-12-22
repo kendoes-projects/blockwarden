@@ -2,6 +2,7 @@
 
 ## 0.10.0
 
+- **Stone theme uses Minecraft's stone and cobblestone** once the textures are downloaded (Settings → Item pictures).
 - **Create servers from the web page.** Vanilla, Paper, Purpur, Fabric, Quilt, NeoForge or Forge in
   any published version, Modrinth and CurseForge modpacks, or your own server files or `.mrpack`.
   A CurseForge pack `.zip` can be uploaded too (Docker installs): version, loader, Java and memory are
