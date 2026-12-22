@@ -10,7 +10,7 @@
 /* ---------------------------------------------------------------- shared */
 :root[data-deco="full"] body { font-family: var(--font-pixel); font-size-adjust: ex-height .58; letter-spacing: .01em; }
 :root[data-deco="full"] :is(h1, h2, h3, h4, .btn, .ghost-btn, .select, .nav-link, .stat-value, .stat-label, .tile strong, .num, .badge, .brand-name, .sb-title, .sb-name, .tab, .segmented button, .toast-title, code, .code, .mono, textarea) { font-size-adjust: none; }
-:root[data-deco="full"] :is(code, .code, .mono, textarea.code, .terminal, .console-out) { font-family: var(--mono); letter-spacing: 0; }
+:root[data-deco="full"] :is(code, .code, .mono, textarea.code, .terminal) { font-family: var(--mono); letter-spacing: 0; }
 
 /* block frames around panels */
 :root[data-deco="full"] :is(.card, .stat, .login-card, .dialog, .sheet) {

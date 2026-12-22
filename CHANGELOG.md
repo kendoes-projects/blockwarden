@@ -17,6 +17,8 @@
 - Docker Compose no longer bundles a Minecraft server: add one from the web page instead.
   `compose.existing.yml` still attaches to a container you already run.
 - Linux installs run each added server as a `blockwarden-mc@<name>` systemd service.
+- Updated Pillow, Starlette, FastAPI, uvicorn and python-multipart, which had known security problems, and
+  removed code, styles and pictures nothing used.
 
 ## 0.9.0
 

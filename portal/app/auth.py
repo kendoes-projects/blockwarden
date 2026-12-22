@@ -63,7 +63,6 @@ DEFAULT_PERMS = {
     "admin": {"view", *_TABS, "tab_world", "chat", "joins", "grief", "health", "names", "teleport", "moderate", "world", "broadcast", "server", "console", "mods", "schedule", "backup", "op", "profile", "crash", "configs"},
     "owner": set(ALL_PERMS),
 }
-PERMS = DEFAULT_PERMS   # kept for older imports
 RANK = {r: i for i, r in enumerate(["viewer", "moderator", "admin", "owner"])}
 
 

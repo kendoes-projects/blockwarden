@@ -37,7 +37,7 @@
 
   --accent: #3f7a22;             /* primary buttons, selected things */
   --accent-hi: #5d9c2f;
-  --accent-lo: #2a5416;
+
   --accent-text: #ffffff;
   --btn: #d7c08a;                /* secondary buttons */
   --btn-hover: #e2cd9a;
@@ -46,20 +46,20 @@
   --bevel-hi: rgba(255, 255, 255, .45);
   --bevel-lo: rgba(0, 0, 0, .28);
 
-  --green: #3f9a2a; --green-lo: #2a6a1a; --green-hover: #4cae33;
-  --red: #b3352a;   --red-lo: #7a1f17;   --red-hover: #c94435; --danger-text: #a3261c;
-  --warn: #a87300;  --warn-bg: #f6e7a6;  --warn-edge: #8a6a10;
-  --ok: #2f7a1f;    --ok-bg: #dcefc8;    --ok-edge: #3f7a22;
+  --green: #3f9a2a; --green-lo: #2a6a1a;
+  --red: #b3352a; --red-hover: #c94435; --danger-text: #a3261c;
+  --warn: #a87300; --warn-bg: #f6e7a6;  --warn-edge: #8a6a10;
+  --ok: #2f7a1f; --ok-bg: #dcefc8;    --ok-edge: #3f7a22;
   --bad-bg: #f6d3cc; --bad-edge: #a3261c;
-  --info: #2f5f9e;  --info-bg: #d9e5f3;  --info-edge: #2f5f9e;
+  --info: #2f5f9e; --info-bg: #d9e5f3;  --info-edge: #2f5f9e;
 
   --input-bg: #fbf7e8;
   --input-border: #8a6f45;
   --focus: #ffcf3d;
 
   /* the game's own inventory look (used on every theme for inventories, tooltips, chat) */
-  --gui: #c6c6c6; --gui-hi: #ffffff; --gui-lo: #555555; --gui-text: #3f3f3f;
-  --gui-sel: #8b8b8b; --gui-sel-text: #ffffff; --gui-shadow: #3f3f3f;
+  --gui: #c6c6c6; --gui-hi: #ffffff; --gui-lo: #555555;
+
   --slot: #8b8b8b; --slot-hi: #ffffff; --slot-lo: #373737;
 
   /* console */
@@ -73,8 +73,8 @@
 
   /* aliases older page rules use */
   --panel: var(--surface); --panel-2: var(--surface-2); --panel-head: var(--surface-head);
-  --round: 0px; --round-top: 0px; --notch: 0px;
-  --px-1: 16px; --px-2: 24px; --px-3: 32px; --px-4: 40px;
+  --notch: 0px;
+  --px-1: 16px; --px-2: 24px;
   --tabbar-h: 64px; --sidebar-w: 232px; --bar-h: 64px;
   --gap: 3px; --s: 44px;
 }
@@ -166,7 +166,6 @@ code { background: var(--well); padding: 1px 5px; }
 .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; font-size: 14px; }
 .meta-copy { display: inline-flex; align-items: center; gap: 6px; background: none; border: 0; padding: 4px 0; color: inherit; cursor: pointer; font: inherit; }
 .meta-copy:hover { text-decoration: underline; }
-.divider { width: 2px; align-self: stretch; background: rgba(255, 255, 255, .15); }
 .sync { font-size: 13px; color: var(--text-3); }
 
 /* status dot + badge */
@@ -383,7 +382,7 @@ input[type="checkbox"], input[type="radio"] { width: 18px; height: 18px; accent-
   .sb-title { display: none; }
   .sb-name { display: block; }
   .statusbar .meta { display: none; }
-  .statusbar .sync, .statusbar .divider, #refresh-all { display: none; }
+  .statusbar .sync, #refresh-all { display: none; }
   .statusbar .btn { min-height: 44px; padding: 0 12px; }
   .statusbar #stop-btn { display: none; }
   .container { padding: 16px 12px calc(var(--tabbar-h) + 28px); gap: 14px; }

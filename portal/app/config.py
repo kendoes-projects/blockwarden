@@ -58,7 +58,6 @@ CONTROL = _env("CONTROL", "docker")                            # docker, systemd
 # Blockwarden's front process (app.hub) runs one copy of this app per Minecraft server and passes it
 # these. A copy that has HUB_SECRET set trusts the signed-in user the hub passes along, and nothing else.
 HUB_SECRET = _env("HUB_SECRET")
-WORKER = _env("BW_WORKER")                  # this copy's server (its short name), when run by the hub
 AGENT_TARGET = _env("AGENT_TARGET")         # which of the helper's servers this copy controls
 SERVERS_DIR = Path(_env("SERVERS_DIR", "/servers"))   # where new servers' folders go (as this app sees them)
 

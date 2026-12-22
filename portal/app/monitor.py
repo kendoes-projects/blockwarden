@@ -18,7 +18,6 @@ class Runtime:
     def __init__(self):
         self.expect_stop_until = 0       # set when the portal itself stops/restarts the server
         self.last_running = None
-        self.last_status = {}
         self.online = []
         self.max_players = None
         self.tps = None                  # latest overall TPS / MSPT
@@ -269,7 +268,6 @@ def effective_cores(st):
 # ---------- loops ----------
 async def sample_once():
     st = await agent.status(max_age=0)
-    rt.last_status = st
     running = bool(st.get("running"))
     now = time.time()
 

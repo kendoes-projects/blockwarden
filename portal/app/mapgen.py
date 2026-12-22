@@ -53,7 +53,6 @@ FIXED = {
 WOOD = {"oak": (162, 130, 78), "spruce": (114, 84, 48), "birch": (196, 179, 123), "jungle": (160, 115, 80),
         "acacia": (168, 90, 50), "dark_oak": (66, 43, 20), "mangrove": (117, 54, 48), "cherry": (226, 178, 172),
         "bamboo": (193, 173, 80), "crimson": (101, 48, 70), "warped": (43, 104, 99)}
-WATERLOGGABLE_TINT = (52, 96, 196)
 AIR = {"air", "cave_air", "void_air", "light", "barrier", "structure_void"}
 
 

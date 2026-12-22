@@ -159,10 +159,6 @@ def addon_folder():
     return info()["folder"]
 
 
-def has_addons():
-    return info()["folder"] is not None
-
-
 # Things every server already has, so they never count as a missing dependency.
 BUILTIN_IDS = {"minecraft", "java", "forge", "neoforge", "fabricloader", "quilt_loader", "fabric", "quilted_fabric_api"}
 

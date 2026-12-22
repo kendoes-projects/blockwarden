@@ -11,7 +11,7 @@ import shlex
 import subprocess
 from pathlib import Path
 
-from .download import DownloadError, fetch
+from .download import fetch
 
 # The same rules the helper applies to blockwarden-launch.json (it checks again before starting).
 ARG_OK = (re.compile(r"-Xm[sx]\d{1,6}[MmGg]"), re.compile(r"-XX:[+-]?[A-Za-z0-9]{1,80}(=[A-Za-z0-9.%:_-]{1,80})?"),
@@ -171,8 +171,3 @@ def write_launch(folder: Path, java: Path, args, memory_mb):
 
 def new_rcon_password():
     return secrets.token_urlsafe(18)
-
-
-def check_folder_empty(folder: Path):
-    if folder.exists() and any(folder.iterdir()):
-        raise DownloadError(f"The folder {folder.name} already has files in it.")

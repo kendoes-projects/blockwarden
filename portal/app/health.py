@@ -79,13 +79,6 @@ def _btrfs(fsid):
     return out
 
 
-def _all_btrfs():
-    try:
-        return [p.name for p in config.SYSFS_BTRFS.iterdir() if p.is_dir() and len(p.name) == 36]
-    except OSError:
-        return []
-
-
 def _writable(folder):
     try:
         p = folder / ".blockwarden-write-test"

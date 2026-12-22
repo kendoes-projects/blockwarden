@@ -5,7 +5,6 @@ import time
 from . import db
 
 CHAT_RE = re.compile(r"\]:\s*(?:\[Not Secure\]\s*)?<([A-Za-z0-9_.]{1,16})>\s(.*)$")
-KEEP_DAYS = 365
 
 
 def match(line):
@@ -17,10 +16,6 @@ def match(line):
 
 def record(ts, player, message):
     db.run("INSERT OR IGNORE INTO chat(ts,player,message) VALUES(?,?,?)", (round(ts, 3), player, message))
-
-
-def prune():
-    db.run("DELETE FROM chat WHERE ts < ?", (time.time() - KEEP_DAYS * 86400,))
 
 
 def search(q="", player="", start=None, end=None, limit=200, before=None):

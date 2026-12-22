@@ -61,7 +61,7 @@ class Worker:
         env.update({
             "DATA_DIR": s["data_dir"], "CONFIG_DIR": s["config_dir"], "BACKUP_DIR": s["backup_dir"],
             "SERVER_NAME": s["name"], "MC_CONTAINER": s["target"], "AGENT_TARGET": s["target"], "CONTROL": s["control"],
-            "BW_WORKER": self.slug, "HUB_SECRET": HUB_SECRET,
+            "HUB_SECRET": HUB_SECRET,
             "PUBLIC_ADDRESS": spec.get("public_address") or "", "GAME_PORT": str(spec.get("game_port") or ""),
         })
         if spec.get("rcon_host") is not None:
@@ -198,13 +198,6 @@ class Pool:
                     w = Worker(s)
                     self.workers[slug] = w
                     await w.start()
-
-    async def restart(self, slug):
-        async with self._lock:
-            w = self.workers.pop(slug, None)
-            if w:
-                await w.stop()
-        await self.sync()
 
     async def stop_all(self):
         await asyncio.gather(*(w.stop() for w in self.workers.values()), return_exceptions=True)

@@ -256,7 +256,6 @@ function applyDeco() {
 }
 function setDecoPref(p) { decoPref = DECOS.includes(p) ? p : 'auto'; store(DECO_KEY, decoPref); applyDeco(); }
 if (phoneQuery) (phoneQuery.addEventListener ? phoneQuery.addEventListener('change', () => decoPref === 'auto' && applyDeco()) : phoneQuery.addListener(() => decoPref === 'auto' && applyDeco()));
-const STYLE_PREFS = LOOKS, STYLE_NAMES = LOOK_NAMES;   // names the phone menu uses
 if (lightQuery) (lightQuery.addEventListener ? lightQuery.addEventListener('change', () => themePref === 'system' && applyTheme()) : lightQuery.addListener(() => themePref === 'system' && applyTheme()));
 
 /* ---------------- charts (tiny canvas line chart) ---------------- */
