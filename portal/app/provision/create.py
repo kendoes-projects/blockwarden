@@ -130,7 +130,8 @@ def clean_request(req, info):
         "whitelist": bool(st.get("whitelist")), "hardcore": bool(st.get("hardcore")),
         "seed": re.sub(r"[\x00-\x1f]", "", str(st.get("seed") or ""))[:64],
     }
-    starters = [s for s in (req.get("starters") or []) if isinstance(s, str) and re.fullmatch(r"[A-Za-z0-9_-]{2,64}", s)][:20]
+    # only the plain server types offer starters; packs and folders bring their own mods
+    starters = [] if src["kind"] != "type" else [s for s in (req.get("starters") or []) if isinstance(s, str) and re.fullmatch(r"[A-Za-z0-9_-]{2,64}", s)][:20]
     folder, cfg, backups = registry.new_server_dirs(slug)
     if folder.exists() and any(folder.iterdir()):
         raise CreateError(f"A folder called {slug} already exists in the servers folder.")
@@ -284,7 +285,7 @@ async def _docker(r, info, say):
         say("Adding the world…", "world")
         await asyncio.to_thread(uploads.import_world, uploads.find_upload(r["world_upload"]), folder)
     if r["starters"]:
-        env["MODRINTH_PROJECTS"] = ",".join(r["starters"])
+        env["MODRINTH_PROJECTS"] = ",".join(f"{s}?" for s in r["starters"])   # "?": skip one with no matching version
         env["MODRINTH_DOWNLOAD_DEPENDENCIES"] = "required"
     mc = si.get("mc")
     jv = await catalog.java_for(mc) if mc else 21

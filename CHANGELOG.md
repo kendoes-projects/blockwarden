@@ -3,6 +3,8 @@
 ## 0.10.0
 
 - **Existing folder**: remake a server from an old server folder. It is copied; world, mods and settings are kept.
+- Fixed servers made from a folder or pack being given Paper's LuckPerms and Chunky, which left Forge 1.12.2 servers restarting
+  forever. A starter with no version for your server is now skipped.
 - **Server pictures**: each server's picture shows in the server switcher and on the Servers page, with a *Change picture* button.
 - **Textures download by themselves** when the server's `eula.txt` says `eula=true` (unless you removed them).
 - **Stone theme uses Minecraft's stone and cobblestone** once the textures are downloaded (Settings → Item pictures).

@@ -352,9 +352,10 @@
     const card = $('ns-starters-card');
     const loader = W.src === 'type' ? W.loader : null;
     W.starters = [];
-    if (!loader) { card.hidden = true; renumber(); return; }
+    if (!loader) { card.hidden = true; $('ns-starters').replaceChildren(); renumber(); return; }
     try {
       const r = await api(`servers/new/starters?loader=${loader}`);
+      if (W.src !== 'type' || W.loader !== loader) return;     // switched while this was loading
       card.hidden = !r.starters.length;
       $('ns-starters-about').textContent = `Popular basics from Modrinth, put in the ${r.folder} folder. Untick anything you don't want.`;
       $('ns-starters').replaceChildren(...r.starters.map((s) => {
