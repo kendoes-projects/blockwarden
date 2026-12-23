@@ -35,7 +35,7 @@ FILLER = frozenset("item items block blocks tile tiles icon inventory gui base b
 
 _lock = threading.RLock()
 # files: "assets/<ns>/<path>" -> open ZipFile that provides it (later sources win, like the game's resource stack)
-_state = {"sig": None, "checked": 0.0, "files": {}, "zips": [], "cache": {}, "warm_gen": 0, "warming": False}
+_state = {"sig": None, "checked": 0.0, "files": {}, "zips": [], "cache": {}}
 RECHECK_SECONDS = 20
 
 
@@ -82,8 +82,6 @@ def _refresh(force=False):
         for n in names:
             files[n] = z
     _state.update(sig=sig, files=files, zips=zips, cache={}, lang={}, textures=None)
-    _state["warm_gen"] += 1
-    _start_warm()
 
 
 def _read(ns, path):
@@ -479,40 +477,6 @@ def blocks_among(ids):
             if _is_block_model(ns, f"item/{name}") or (old and f"assets/{ns}/models/block/{name}.json" in _state["files"]) or (f"block.{ns}.{name}" in lang and f"item.{ns}.{name}" not in lang):
                 out.append(item_id)
     return out
-
-
-# ---------- warm-up: render every item picture in the background ----------
-def _start_warm():
-    if _state["warming"]:
-        return
-    _state["warming"] = True
-    threading.Thread(target=_warm, name="icon-warmup", daemon=True).start()
-
-
-def _warm():
-    try:
-        while True:
-            with _lock:
-                gen = _state["warm_gen"]
-                keys = [n[len("assets/"):-len(".json")].split("/models/item/", 1)
-                        for n in _state["files"] if "/models/item/" in n and n.endswith(".json")]
-            done = 0
-            for ns, name in keys:
-                if "/" in name or not (NAME_RE.match(ns) and NAME_RE.match(name)):
-                    continue
-                with _lock:
-                    if _state["warm_gen"] != gen:
-                        break
-                    _cached(ns, name)
-                done += 1
-                if done % 200 == 0:
-                    time.sleep(0.01)    # let page requests in between batches
-            with _lock:
-                if _state["warm_gen"] == gen:
-                    _state["warming"] = False
-                    return
-    except Exception:  # noqa: BLE001
-        _state["warming"] = False
 
 
 def warm_up():

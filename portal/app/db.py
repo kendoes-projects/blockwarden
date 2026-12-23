@@ -12,6 +12,7 @@ _conn = None
 
 SCHEMA = """
 PRAGMA journal_mode=WAL;
+PRAGMA synchronous=NORMAL;
 CREATE TABLE IF NOT EXISTS users (
   id INTEGER PRIMARY KEY, username TEXT UNIQUE COLLATE NOCASE NOT NULL, pw_hash TEXT NOT NULL,
   role TEXT NOT NULL, created REAL NOT NULL, last_login REAL, disabled INTEGER NOT NULL DEFAULT 0);

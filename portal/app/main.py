@@ -9,7 +9,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.gzip import GZipMiddleware
 
-from . import auth, config, db, health, icons, items, lag, mapgen, modrinth, monitor, motd, scheduler, servertype, tracks, watcher
+from . import auth, chores, config, db, health, icons, items, lag, mcfiles, modrinth, monitor, motd, scheduler, servertype, tracks, watcher
 from .common import live_positions
 from .http_headers import security_headers
 from .rcon import RconError
@@ -28,7 +28,8 @@ BACKGROUND = (monitor.sampler_loop, monitor.disk_loop, watcher.watch_loop, watch
 async def lifespan(_app):
     db.conn()
     asyncio.get_running_loop().run_in_executor(None, icons.warm_up)   # index mod/vanilla pictures in the background
-    mapgen.warm()                                                     # pre-render recently changed map tiles
+    asyncio.get_running_loop().run_in_executor(None, mcfiles.installed_mods)   # read the mod files before the first page asks
+    asyncio.get_running_loop().call_later(20, chores.start, "map", {})   # draw recently changed map tiles, after the first pages have loaded
     auth.migrate_new_features()
     tasks = [asyncio.create_task(f()) for f in BACKGROUND]
     tasks.append(asyncio.create_task(tracks.track_loop(live_positions)))

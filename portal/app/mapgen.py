@@ -6,9 +6,11 @@ Tiles are cached in CONFIG_DIR/map-tiles-2 and only re-rendered when the region 
 import io
 import logging
 import math
+import os
 import shutil
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 
@@ -18,6 +20,9 @@ log = logging.getLogger("blockwarden")
 
 TILE_DIR = config.CONFIG_DIR / "map-tiles-2"   # raise the number when tiles must be drawn again
 _render_lock = threading.Lock()
+_redraw = ThreadPoolExecutor(1, thread_name_prefix="map-redraw")
+_redrawing = set()
+REDRAW_AFTER = 120   # seconds
 _colors = {}
 _SKIP = frozenset({"block_entities", "Entities", "PostProcessing", "structures", "blending_data", "biomes",
                    "BlockLight", "SkyLight", "fluid_ticks", "block_ticks", "CarvingMasks", "Lights", "UpgradeData"})
@@ -140,12 +145,15 @@ def _decode_numbered(sec):
     if sec.get("Palette"):   # JustEnoughIDs. shortcut: written from its source, not tried on a real world
         pal = np.array(sec["Palette"], dtype=np.int32)
         state = pal[np.clip(state, 0, len(pal) - 1)]
-    states, idx = np.unique(state, return_inverse=True)
+    states = np.flatnonzero(np.bincount(state))   # np.unique, but several times quicker for small numbers
+    index = np.zeros(int(states[-1]) + 1, dtype=np.uint16)
+    index[states] = np.arange(len(states))
+    idx = index[state]
     pal = []
     for s in states.tolist():
         name, meta = ids.get(s >> 4, "unknown:block"), s & 15
         pal.append("minecraft:" + legacy.modern(name[10:], meta) if name.startswith("minecraft:") else f"{name}#{meta}" if meta else name)
-    return pal, idx.reshape(-1).astype(np.uint16)
+    return pal, idx
 
 
 def _decode_section(sec, version=9999):
@@ -306,28 +314,51 @@ def tile_path(dim, rx, rz):
     return TILE_DIR / dim.replace(":", "__") / f"r.{rx}.{rz}.png"
 
 
+def _fresh(out, src):
+    return out.stat().st_mtime >= src.stat().st_mtime
+
+
 def tile(dim, rx, rz):
-    """PNG bytes for a region tile (cached), or None if the region doesn't exist."""
+    """PNG bytes for a region tile, or None if the region doesn't exist. A tile that is out of date is returned
+    straight away and drawn again in the background: a running game saves its regions every few minutes."""
     src = region.region_path(dim, rx, rz)
     if not src.is_file():
         return None
     out = tile_path(dim, rx, rz)
     try:
-        if out.is_file() and out.stat().st_mtime >= src.stat().st_mtime:
-            return out.read_bytes()
+        data = out.read_bytes()
+        if not _fresh(out, src) and time.time() - out.stat().st_mtime > REDRAW_AFTER and out not in _redrawing:
+            _redrawing.add(out)
+            _redraw.submit(_redraw_tile, src, out, dim, rx, rz)
+        return data
     except OSError:
-        pass
+        return _draw(src, out, dim, rx, rz)
+
+
+def _redraw_tile(src, out, dim, rx, rz):
+    try:
+        _draw(src, out, dim, rx, rz)
+    except Exception as exc:  # noqa: BLE001 - the old tile stays
+        log.warning("map tile %s: %s", out.name, exc)
+    finally:
+        _redrawing.discard(out)
+
+
+def _draw(src, out, dim, rx, rz):
+    from PIL import Image
     with _render_lock:
-        if out.is_file() and out.stat().st_mtime >= src.stat().st_mtime:
+        if out.is_file() and _fresh(out, src):
             return out.read_bytes()
-        from PIL import Image
+        saved = src.stat().st_mtime
         rgba, _ = render_region(dim, rx, rz)
         buf = io.BytesIO()
         Image.fromarray(rgba, "RGBA").save(buf, "PNG", optimize=False, compress_level=6)
         data = buf.getvalue()
         out.parent.mkdir(parents=True, exist_ok=True)
-        tmp = out.with_suffix(".tmp")
+        tmp = out.with_suffix(f".tmp{os.getpid()}")   # draw_changed() runs in another process
         tmp.write_bytes(data)
+        if src.stat().st_mtime != saved:   # saved again while drawing: leave the tile marked as old
+            os.utime(tmp, (saved, saved))
         tmp.replace(out)
         return data
 
@@ -357,14 +388,9 @@ def surface_y(dim, x, z):
     return hm[(z & 15) * 16 + (x & 15)] + min_y
 
 
-def warm(dim="overworld", limit=64):
-    """Pre-render the most recently changed regions in the background."""
-    def run():
-        try:
-            shutil.rmtree(config.CONFIG_DIR / "map-tiles", ignore_errors=True)   # tiles from before 1.12 worlds could be drawn
-            for r in sorted(regions_info(dim), key=lambda r: -r["modified"])[:limit]:
-                tile(dim, r["x"], r["z"])
-                time.sleep(0.05)
-        except Exception as exc:  # noqa: BLE001 - keep the background loop running
-            log.warning("map warm-up: %s", exc)
-    threading.Thread(target=run, daemon=True, name="map-warm").start()
+def draw_changed(dim="overworld", limit=64):
+    """Draw the most recently changed regions ahead of time (see chores.py)."""
+    shutil.rmtree(config.CONFIG_DIR / "map-tiles", ignore_errors=True)   # tiles from before 1.12 worlds could be drawn
+    for r in sorted(regions_info(dim), key=lambda r: -r["modified"])[:limit]:
+        x, z = r["x"], r["z"]
+        _draw(region.region_path(dim, x, z), tile_path(dim, x, z), dim, x, z)

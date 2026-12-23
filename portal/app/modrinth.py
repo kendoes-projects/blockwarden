@@ -1,4 +1,5 @@
 """Modrinth mod browser: search, compatibility, dependencies, updates and installs."""
+import asyncio
 import hashlib
 import json
 import logging
@@ -99,7 +100,7 @@ def primary_file(version):
 
 async def installed_index():
     """Map installed jars to Modrinth projects (by file hash)."""
-    mods = mcfiles.installed_mods()
+    mods = await asyncio.to_thread(mcfiles.installed_mods)
     hashes = [m["sha1"] for m in mods]
     found = {}
     if hashes:
@@ -177,8 +178,6 @@ def merge_remembered(mods):
 
 
 async def update_loop():
-    import asyncio
-
     from . import db, discord
     await asyncio.sleep(300)
     while True:

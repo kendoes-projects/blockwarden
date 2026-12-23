@@ -7,7 +7,7 @@ import threading
 import time
 from collections import Counter
 
-from . import config, region
+from . import chores, config, region
 
 CACHE = config.CONFIG_DIR / "lag-cache.json"
 SKIP = frozenset({"sections", "Heightmaps", "PostProcessing", "structures", "blending_data", "biomes",
@@ -106,7 +106,8 @@ def scan(force=False):
 
 
 def scan_async(force=False):
-    threading.Thread(target=scan, args=(force,), daemon=True).start()
+    if not _state["running"]:
+        chores.start("lag", _state, force)
 
 
 def status():
@@ -150,5 +151,5 @@ async def scan_loop():
     await asyncio.sleep(600)
     while True:
         if not _state["running"] and time.time() - (_state["finished"] or 0) > 6 * 3600:
-            await asyncio.to_thread(scan)
+            scan_async()
         await asyncio.sleep(1800)

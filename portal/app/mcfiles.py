@@ -1,16 +1,18 @@
 """Read (and carefully write) files inside the Minecraft server folder only."""
+import functools
 import gzip
 import hashlib
 import json
 import os
 import re
 import shutil
+import threading
 import time
 import zipfile
 from pathlib import Path
 
 from . import nbt, servertype
-from .config import DATA_DIR
+from .config import CONFIG_DIR, DATA_DIR
 
 ANSI = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]|§[0-9a-fk-orx]", re.I)
 IP_RE = re.compile(r"/?\b(?:\d{1,3}\.){3}\d{1,3}(?::\d+)?\b")
@@ -259,12 +261,26 @@ def valid_jar_name(name: str) -> bool:
 
 
 _meta_cache = {}
+_meta_lock = threading.Lock()
+META_FILE = CONFIG_DIR / "mod-files-1.json"   # raise the number when jar_meta returns something new
+LATER = ("missing_deps", "modrinth", "update", "side")   # added to the same records by others: not facts about the file
+
+
+@functools.cache
+def _saved_meta():
+    """What jar_meta found before the last restart, so unchanged jars aren't all read again."""
+    try:
+        return {tuple(k): v for k, v in json.loads(META_FILE.read_text("utf-8"))}
+    except (OSError, ValueError, TypeError):
+        return {}
 
 
 def jar_meta(path: Path):
     """sha1/sha512 plus what the jar says about itself (see servertype.read_jar_meta), cached by (size, mtime)."""
     st = path.stat()
     key = (path.name, st.st_size, st.st_mtime)
+    if key not in _meta_cache and key in _saved_meta():
+        _meta_cache[key] = _saved_meta()[key]
     if key in _meta_cache:
         return _meta_cache[key]
     h1, h512 = hashlib.sha1(usedforsecurity=False), hashlib.sha512()
@@ -295,11 +311,21 @@ BUILTIN_IDS = servertype.BUILTIN_IDS
 
 def installed_mods():
     mods = []
-    for p in sorted(mods_dir().glob("*.jar"), key=lambda x: x.name.lower()):
-        try:
-            mods.append(jar_meta(p))
-        except OSError:
-            continue
+    with _meta_lock:   # a second page asking at the same time waits for the first instead of reading every jar too
+        known = set(_meta_cache)
+        for p in sorted(mods_dir().glob("*.jar"), key=lambda x: x.name.lower()):
+            try:
+                mods.append(jar_meta(p))
+            except OSError:
+                continue
+        if set(_meta_cache) != known or not META_FILE.exists():
+            here = {(m["file"], m["bytes"], m["modified"]) for m in mods}
+            tmp = META_FILE.with_suffix(".tmp")
+            try:
+                tmp.write_text(json.dumps([[k, {f: x for f, x in v.items() if f not in LATER}] for k, v in _meta_cache.items() if k in here]), "utf-8")
+                tmp.replace(META_FILE)
+            except OSError:
+                pass   # it's only a shortcut for next time
     present = {i for m in mods for i in m["mod_ids"]} | BUILTIN_IDS
     for m in mods:
         m["missing_deps"] = sorted({d["modId"] for d in m["deps"] if d["mandatory"] and d["modId"] not in present})

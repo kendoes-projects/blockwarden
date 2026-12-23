@@ -9,6 +9,8 @@
   now looks in chests on those servers too.
 - **Item pictures and names on 1.12 and older servers**: numbered items (dyes, planks, Thermal and Immersive Engineering parts), old names
   and mods' older picture folders. Items without a picture show their name neatly. Health shows the player's real maximum.
+- **Faster, above all after a restart**: mod files are only read again when they change, the map shows the last picture while it draws a
+  new one, and slow background work runs at low priority in its own process, so it no longer competes with pages or Minecraft.
 - **Edit servers in Unraid**: servers made by Blockwarden get an Edit page in Unraid's Docker tab, with their own icon. Older ones get it
   the next time you restart them from Blockwarden. A port changed there shows up in Blockwarden too.
 - **Start, Restart and Stop for every server** on the All servers page, without switching to it first.

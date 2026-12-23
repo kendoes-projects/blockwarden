@@ -9,7 +9,7 @@ import sqlite3
 import threading
 import time
 
-from . import config, mcfiles, region
+from . import chores, config, mcfiles, region
 
 DB_PATH = config.CONFIG_DIR / "item-index.sqlite"
 REBUILD_EVERY = 20 * 60
@@ -194,7 +194,7 @@ def build(force=False):
 
 def build_async(force=False):
     if not _state["running"]:
-        threading.Thread(target=build, args=(force,), daemon=True, name="item-index").start()
+        chores.start("items", _state, force)
 
 
 def status():
