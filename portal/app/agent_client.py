@@ -77,6 +77,16 @@ class Agent:
             raise RuntimeError(detail or f"Control helper returned {r.status_code}")
         return r.json()
 
+    async def limits(self, want):
+        """Change CPU, memory, priority or restart policy of the container. A new amount of Minecraft memory restarts it."""
+        async with self._client(400) as c:
+            r = await c.post(self._p("limits"), json=want)
+        self._cache = None
+        data = r.json() if r.headers.get("content-type", "").startswith("application/json") else {}
+        if r.status_code != 200:
+            raise RuntimeError(data.get("detail") or f"Control helper returned {r.status_code}")
+        return data
+
     async def console(self, command):
         """Send one allowed spark command to the server console. Raises ConsoleUnavailable if the
         Minecraft container doesn't have its console pipe turned on."""

@@ -3,6 +3,7 @@ import asyncio
 import re
 import time
 
+import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request
 
 from .. import db, discord, mcfiles, monitor, scheduler
@@ -31,8 +32,45 @@ async def status(user=Depends(current_user)):
         "players": {"online": len(rt.online) if running else None, "max": rt.max_players, "names": rt.online if running else []},
         "tps": rt.tps if running else None, "mspt": rt.mspt if running else None, "spark": rt.spark,
         "disk": {k: rt.disk.get(k) for k in ("fs_total", "fs_used", "fs_free")},
+        "server_size": (rt.disk.get("sizes") or {}).get("server_folder"), "host_memory": st.get("host_memory"),
         "unseen_crashes": db.one("SELECT COUNT(*) n FROM crashes WHERE seen=0")["n"],
     }
+
+
+RESOURCES = ("control", "running", "cpu_limit_cores", "cores_max", "pinned", "memory_limit_config", "memory_used", "host_memory",
+             "heap_mb", "heap_max_mb", "priority", "autostart")
+
+
+@router.get("/api/server/resources")
+async def resources(user=Depends(require("servers"))):
+    st = await agent.status(max_age=0)
+    if st.get("error"):
+        raise HTTPException(502, st["error"])
+    return {**{k: st.get(k) for k in RESOURCES}, "online": len(rt.online) if st.get("running") else 0}
+
+
+@router.put("/api/server/resources")
+async def set_resources(request: Request, user=Depends(require("servers"))):
+    want = await request.json()
+    if not isinstance(want, dict):
+        raise HTTPException(400, "Bad request.")
+    st = await agent.status(max_age=0)
+    if "heap_mb" in want and st.get("running"):
+        if rt.online:
+            await scheduler.countdown([10], "restart", "new memory setting")
+        await try_cmd("save-all flush", timeout=30)
+        monitor.expect_stop(600)
+    try:
+        result = await agent.limits(want)
+    except (RuntimeError, httpx.HTTPError) as exc:
+        monitor.expect_stop(0)
+        raise HTTPException(502, str(exc) or "The control helper didn't answer.") from exc
+    # Numbers typed in under Settings only describe the container; drop the ones that no longer do.
+    typed = db.get_setting("limits", {}) or {}
+    db.set_setting("limits", {**typed, **({"cores": 0} if "cores" in want else {}),
+                              **({"memory_gb": 0} if {"memory_mb", "heap_mb"} & set(want) else {})})
+    db.log_action(user["username"], "server.resources", detail=", ".join(f"{k}={v}" for k, v in want.items())[:300])
+    return result
 
 
 @router.post("/api/server/{action}")

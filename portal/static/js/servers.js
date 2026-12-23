@@ -77,8 +77,91 @@
       box.append(e);
     }
     for (const s of data.servers) box.append(serverCard(s, data.can_manage));
+    refreshUsage(data.servers);
     clearTimeout(listTimer);
     if (App.current === 'servers' && data.servers.some((s) => s.status === 'creating')) listTimer = setTimeout(renderServers, 4000);
+  }
+
+  /* ---------------- what each server is using ---------------- */
+  let shown = [];
+  const usageRow = (label, text, share) => {
+    const row = el('div', 'usage-row');
+    row.append(el('span', '', label), el('strong', '', text));
+    if (share != null) { const m = el('div', 'meter'), fill = el('div'); fill.style.width = `${Math.min(100, Math.max(0, share * 100))}%`; m.append(fill); row.append(m); }
+    return row;
+  };
+  const coresText = (n) => `${+n.toFixed(n < 10 ? 1 : 0)}`;
+  async function refreshUsage(servers = shown) {
+    shown = servers;
+    const all = await Promise.all(servers.filter((s) => s.status === 'ready').map(async (s) => {
+      const u = await api('status', { headers: { 'X-Blockwarden-Server': s.slug } }).catch(() => null);
+      const box = $(`usage-${s.slug}`);
+      if (!u || !box) return u;
+      const cores = u.cores || u.host_cpus, on = u.running;
+      box.replaceChildren(
+        usageRow('CPU', !on ? 'Off' : u.cpu_percent == null ? '…' : `${coresText(u.cpu_percent / 100)}${cores ? ` of ${coresText(cores)}` : ''} cores`, on && cores ? u.cpu_percent / 100 / cores : 0),
+        usageRow('Memory', !on ? 'Off' : `${fmtBytes(u.memory_used)}${u.memory_limit ? ` of ${fmtBytes(u.memory_limit)}` : ''}`, on && u.memory_limit ? u.memory_used / u.memory_limit : 0),
+        usageRow('Disk', u.server_size ? fmtBytes(u.server_size) : 'Measuring…'),
+        usageRow('Players', on ? `${u.players.online || 0}${u.players.max ? ` of ${u.players.max}` : ''}` : 'Off'));
+      return u;
+    }));
+    const live = all.filter(Boolean), sum = (f) => live.reduce((n, u) => n + (f(u) || 0), 0), host = live.find((u) => u.host_cpus) || {};
+    $('servers-total').textContent = live.length ? `All servers together: ${coresText(sum((u) => u.running && u.cpu_percent / 100))}${host.host_cpus ? ` of ${host.host_cpus}` : ''} CPU cores, ${fmtBytes(sum((u) => u.running && u.memory_used))}${host.host_memory ? ` of ${fmtBytes(host.host_memory)}` : ''} memory, ${fmtBytes(sum((u) => u.server_size))} disk.` : '';
+  }
+  App.on('tick8', () => { if (App.current === 'servers' && !document.hidden) refreshUsage(); });
+
+  function slider(label, { min, max, step, value, text }, note) {
+    const row = el('label', 'field res-row'), out = el('output'), head = el('span', '', `${label} `), input = el('input');
+    Object.assign(input, { type: 'range', min, max, step }); input.value = value;
+    const paint = () => { out.textContent = text(Number(input.value)); };
+    input.addEventListener('input', paint); paint();
+    head.append(out); row.append(head, input);
+    if (note) row.append(el('small', 'muted-note', note));
+    return { row, get: () => Number(input.value), start: Number(input.value), input };
+  }
+  async function editResources(s, button) {
+    const headers = { 'X-Blockwarden-Server': s.slug };
+    let r;
+    try { await withLoading(button, async () => { r = await api('server/resources', { headers }); }); } catch (e) { tell(e.message, true); return; }
+    const gb = (mb) => `${+(mb / 1024).toFixed(1)} GB`, form = el('div', 'res-form'), hostMb = Math.floor(r.host_memory / 1048576);
+    const cores = slider('CPU cores', { min: 0.5, max: r.cores_max, step: 0.5, value: r.cpu_limit_cores || r.cores_max,
+      text: (n) => (n >= r.cores_max ? `all ${n}` : `${n} of ${r.cores_max}`) }, r.pinned ? `Pinned to ${r.cores_max} cores on the Docker side, so it can't use more than those.` : '');
+    form.append(cores.row);
+    let heap = null, limit = null;
+    if (r.heap_max_mb) {
+      heap = slider('Memory for Minecraft', { min: 1024, max: r.heap_max_mb, step: 512, value: r.heap_mb || 4096, text: gb },
+        r.running ? 'Changing this restarts the server. Its world and files stay as they are.' : 'Used the next time it starts.');
+      form.append(heap.row);
+    } else {
+      const least = Math.ceil(Math.max(512, r.heap_mb ? r.heap_mb + 512 : 0, (r.memory_used || 0) / 1048576 * 1.1) / 512) * 512, most = Math.floor(hostMb / 512) * 512;
+      limit = slider('Memory limit of the container', { min: least, max: most, step: 512, value: r.memory_limit_config ? r.memory_limit_config / 1048576 : most,
+        text: (n) => (n >= most ? 'no limit' : gb(n)) }, `Minecraft itself is set to ${r.heap_mb ? gb(r.heap_mb) : 'an amount Blockwarden can’t read'}. To change that, use the MEMORY setting where you made this container (Unraid: Docker tab, Edit).`);
+      form.append(limit.row);
+    }
+    const prio = el('label', 'field res-row'), sel = el('select', 'input select');
+    [['low', 'Low: others go first'], ['normal', 'Normal'], ['high', 'High: goes first']].forEach(([v, t]) => sel.append(new Option(t, v)));
+    sel.value = r.priority; prio.append(el('span', '', 'Priority when the CPU is busy'), sel);
+    const auto = el('label', 'check-line'), cb = el('input'); cb.type = 'checkbox'; cb.checked = r.autostart;
+    auto.append(cb, el('span', '', 'Start again by itself after a crash or a reboot'));
+    form.append(prio, auto);
+    if (limit) form.append(el('p', 'muted-note', 'Pressing Apply on this container’s Edit page in Unraid sets these back to what that page says.'));
+    const ok = await confirmAction({ title: `Resources for ${s.name}`, confirmLabel: 'Save', extra: form,
+      message: r.online ? `${r.online} player${r.online === 1 ? ' is' : 's are'} online. They get a 10-second warning if this needs a restart.` : '' });
+    if (!ok) return;
+    const body = {};
+    if (cores.get() !== cores.start) body.cores = cores.get();
+    if (heap && heap.get() !== heap.start) body.heap_mb = heap.get();
+    if (limit && limit.get() !== limit.start) body.memory_mb = Number(limit.input.max) === limit.get() ? hostMb : limit.get();
+    if (sel.value !== r.priority) body.priority = sel.value;
+    if (cb.checked !== r.autostart) body.autostart = cb.checked;
+    if (!Object.keys(body).length) return;
+    await withLoading(button, async () => {
+      try {
+        const d = await api('server/resources', { method: 'PUT', body, headers });
+        tell(d.restarted ? 'Saved. The server is starting again with its new memory.' : 'Saved.', false, { title: s.name, icon: 'sliders' });
+      } catch (e) { tell(e.message, true); }
+    });
+    setTimeout(renderServers, 4500);   // the list keeps a server's state for 4 seconds
   }
 
   function serverCard(s, canManage) {
@@ -96,6 +179,7 @@
       if (s.job?.error) pad.append(el('p', 'field-error', s.job.error));
       if (s.job) pad.append(btn(s.status === 'creating' ? 'Show progress' : 'Show what happened', 'btn btn-secondary btn-sm', () => showJob(s.job.id, s.slug), 'history'));
     }
+    if (s.status === 'ready') { const u = el('div', 'usage'); u.id = `usage-${s.slug}`; pad.append(u); }
     const actions = el('div', 'server-card-actions');
     if (s.status === 'ready') {
       if (s.slug === serverSlug()) actions.append(btn('Open', 'btn btn-primary btn-sm', () => { location.hash = '#overview'; }, 'overview'));
@@ -110,6 +194,7 @@
     }
     if (s.status === 'ready' && App.can('settings')) actions.append(btn('Change picture', 'btn btn-ghost btn-sm', () => changePicture(s), 'edit'));
     if (canManage) {
+      if (s.status === 'ready' && !s.error && s.control === 'docker') { const b = btn('Resources', 'btn btn-secondary btn-sm', () => editResources(s, b), 'sliders'); actions.append(b); }
       actions.append(btn('Rename', 'btn btn-ghost btn-sm', () => renameServer(s), 'edit'));
       if (s.status !== 'creating') actions.append(btn(s.legacy ? 'Remove from list' : 'Remove', 'btn btn-ghost btn-sm btn-danger', () => removeServer(s), 'trash'));
     }

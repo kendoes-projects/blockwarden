@@ -25,8 +25,10 @@ with systemd). To keep that power narrow it:
   systemd, an instance of a template unit that runs as the ordinary Minecraft user; in process
   mode, only Java from the servers folder's own downloads (or the system's Java) with arguments
   from a fixed pattern list, and only jars inside that server's folder
+- can change a container's CPU cores, memory limit, CPU priority and restart policy, within what the machine has, and nothing
+  else about it. Only containers it created are ever replaced (for a new amount of Minecraft memory); yours never is
 - removing a server stops it and removes its container or service, never its files
-- accepts a short, fixed list of requests (status, logs, events, start, stop, restart, create,
+- accepts a short, fixed list of requests (status, logs, events, start, stop, restart, resources, create,
   remove, and a few read-only spark commands on the console) and nothing that takes a command line
 - listens only on a unix socket in a folder shared with the web app (no network at all in the
   Compose setup), and requires the shared secret on every request

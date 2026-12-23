@@ -19,6 +19,7 @@ Requests (every one needs the shared secret in X-Agent-Token):
     GET  /t/<name>/status           state, uptime, addresses, CPU and memory
     GET  /t/<name>/logs?tail=N      last N lines of the server's output
     POST /t/<name>/start|stop|restart
+    POST /t/<name>/limits           CPU, memory, priority and restart policy of a container
     POST /t/<name>/console          one of a fixed list of read-only spark commands
     POST /create                    set up a new server (a container, a service or a process)
     POST /t/<name>/recreate         the same settings form as /create, for an existing server
@@ -83,6 +84,7 @@ WATCHED_EXTRA = [n for n in (os.environ.get("PORTAL_CONTAINER", "").strip(), os.
 WATCHED = [n for n in (TARGET, *WATCHED_EXTRA) if n and NAME_OK.fullmatch(n)]
 # The only console commands allowed: spark's read-only reports and a time-limited profile.
 CONSOLE_ALLOWED = re.compile(r"spark (tps|health|ping|ping --player [A-Za-z0-9_]{1,16}|profiler start --timeout [0-9]{2,3})")
+PRIORITIES = {"low": 512, "normal": 1024, "high": 2048}            # Docker's CPU shares
 INTERESTING = {"start", "die", "stop", "kill", "oom", "restart", "destroy", "create", "pause", "unpause"}
 
 # Settings a new itzg container may be given. Anything else in a create request is refused.
@@ -199,6 +201,43 @@ def docker(method, path, timeout=30, raw=False, body=None):
         conn.close()
 
 
+_host = {}
+
+
+def docker_host():
+    """(CPU cores, memory in bytes) of the machine Docker runs on."""
+    if not _host:
+        code, info = docker("GET", "/info", timeout=10)
+        if code != 200:
+            return 0, 0
+        _host.update(cores=info.get("NCPU") or 0, memory=info.get("MemTotal") or 0)
+    return _host["cores"], _host["memory"]
+
+
+def is_number(v):
+    return isinstance(v, (int, float)) and not isinstance(v, bool)
+
+
+def memory_mb(value):
+    """'8G' or '8192M' -> 8192. None for anything else, such as a percentage."""
+    m = re.fullmatch(r"(\d{1,7})([MmGg])", (value or "").strip())
+    return int(m[1]) * (1024 if m[2] in "Gg" else 1) if m else None
+
+
+def memory_limit(mb, host):
+    """Docker's two memory settings for a limit. The second one is memory plus swap: keep how it relates to the first."""
+    size, before, swap = mb * 1048576, host.get("Memory") or 0, host.get("MemorySwap") or 0
+    return {"Memory": size, "MemorySwap": -1 if swap == -1 else size if before and swap == before else size * 2}
+
+
+def cpuset_size(text):
+    total = 0
+    for part in filter(None, (text or "").split(",")):
+        a, _, b = part.partition("-")
+        total += (int(b) - int(a) + 1) if b else 1
+    return total
+
+
 def demux(data):
     """Docker's log stream without a TTY has 8-byte frame headers."""
     out, i = bytearray(), 0
@@ -238,17 +277,20 @@ def unraid_template(name, config):
                  "Mask": "true" if kind == "Variable" and UNRAID_SECRET.search(target) else "false"}
         return "  <Config " + " ".join(f"{k}={quoteattr(v)}" for k, v in attrs.items()) + f">{xml_escape(value)}</Config>"
 
-    fields = [field("Game port", inside.split("/")[0], p["HostPort"], "Port", inside.split("/")[1], "The port players connect to.")
+    fields = [field("Game port" if inside == "25565/tcp" else f"Port {inside}", inside.split("/")[0], p["HostPort"], "Port", inside.split("/")[1], "The port players connect to." if inside == "25565/tcp" else "")
               for inside, ports in (host.get("PortBindings") or {}).items() for p in ports or []]
     for bind in host.get("Binds") or []:
         src, dst = bind.split(":")[:2]
-        fields.append(field("Server folder", dst, src, "Path", "rw", "World, mods and settings. Don't change it: Blockwarden looks here too."))
+        fields.append(field("Server folder", dst, src, "Path", "rw", "World, mods and settings. Don't change it: Blockwarden looks here too.")
+                      if dst == "/data" else field(dst, dst, src, "Path", "ro" if bind.endswith(":ro") else "rw"))
     for item in config.get("Env") or []:
         k, _, v = item.partition("=")
         fields.append(field(k, k, v, "Variable", about=UNRAID_HINTS.get(k, ""), show="always" if k in UNRAID_HINTS else "advanced"))
     labels = " ".join(f"--label {k}={v}" for k, v in config["Labels"].items() if k.startswith("io.blockwarden."))
     # No --memory here: raising MEMORY on the Edit page would then get the server killed for going over it.
-    extra = f"{labels} --restart unless-stopped --security-opt no-new-privileges:true --log-opt max-size=20m --log-opt max-file=3"
+    cpu = (f"--cpus {host['NanoCpus'] / 1e9:g} " if host.get("NanoCpus") else "") + (f"--cpu-shares {host['CpuShares']} " if host.get("CpuShares") else "")
+    restart = (host.get("RestartPolicy") or {}).get("Name") or "no"
+    extra = f"{labels} {cpu}--restart {restart} --security-opt no-new-privileges:true --log-opt max-size=20m --log-opt max-file=3"
     about = ("Minecraft server made by Blockwarden. Stop it in Blockwarden before you press Apply: Unraid only waits 10 seconds "
              "(Settings, Docker, stop timeout) before it cuts a container off, which can lose recent world changes. "
              "Keep the name and network as they are, or Blockwarden loses track of the server.")
@@ -327,11 +369,11 @@ class DockerBackend:
             cores = hc["NanoCpus"] / 1e9
         elif hc.get("CpuQuota", 0) > 0 and hc.get("CpuPeriod", 0) > 0:
             cores = hc["CpuQuota"] / hc["CpuPeriod"]
-        elif hc.get("CpusetCpus"):
-            for part in hc["CpusetCpus"].split(","):
-                a, _, b = part.partition("-")
-                cores += (int(b) - int(a) + 1) if b else 1
-        env = [e.split("=", 1)[0] for e in (info.get("Config", {}).get("Env") or [])]
+        else:
+            cores = cpuset_size(hc.get("CpusetCpus"))
+        env = dict(e.partition("=")[::2] for e in (info.get("Config", {}).get("Env") or []))
+        host_cores, host_memory = docker_host()
+        ours = self.name != TARGET and ((info.get("Config") or {}).get("Labels") or {}).get(LABEL) == "true"
         nets = info.get("NetworkSettings", {}).get("Networks", {}) or {}
         out = {
             "control": "docker", "name": self.name,
@@ -346,6 +388,12 @@ class DockerBackend:
             "env_keys": sorted({k for k in env if re.fullmatch(r"[A-Z][A-Z0-9_]{0,63}", k)}),
             "console": "CREATE_CONSOLE_IN_PIPE" in env,
             "cpu_limit_cores": round(cores, 2), "memory_limit_config": hc.get("Memory") or 0,
+            # for the Resources window
+            "host_cpus": host_cores, "host_memory": host_memory, "cores_max": cpuset_size(hc.get("CpusetCpus")) or host_cores,
+            "pinned": bool(hc.get("CpusetCpus")), "heap_mb": memory_mb(env.get("MAX_MEMORY") or env.get("MEMORY")),
+            "heap_max_mb": min(MAX_MEMORY_MB, max(1024, (host_memory >> 20) - 1024)) if ours and host_memory else 0,
+            "priority": next((k for k, v in PRIORITIES.items() if (hc.get("CpuShares") or 1024) <= v), "high"),
+            "autostart": (hc.get("RestartPolicy") or {}).get("Name") in ("always", "unless-stopped", "on-failure"),
             "game_port": next((p.get("HostPort") for p in (hc.get("PortBindings") or {}).get("25565/tcp") or []), None),
         }
         if out["running"]:
@@ -358,20 +406,21 @@ class DockerBackend:
             return 502, {"detail": "could not read logs"}
         return 200, {"text": demux(data).decode("utf-8", "replace")}
 
-    def add_to_unraid(self, t):
-        """Labels can't be added to a container, so one made before Blockwarden did this is swapped for a copy that
-        has them. Its files are in its folder and aren't touched. True: the copy is running. Anything else: carry on as before."""
-        code, info = docker("GET", self.path("/json"), timeout=10)
-        labels = (info.get("Config") or {}).get("Labels") or {} if code == 200 else {}
-        if labels.get(LABEL) != "true" or labels.get(UNRAID_LABEL):
-            return False
+    def _settings(self, info):
+        """The settings to make this container again, from what Docker says about it. None if its image is gone."""
         code, image = docker("GET", f"/images/{urllib.parse.quote(info['Image'], safe=':')}/json", timeout=10)
         if code != 200:
-            return False
+            return None
         built_in = set((image.get("Config") or {}).get("Env") or [])
-        config = {"Image": info["Config"]["Image"], "Env": [e for e in info["Config"].get("Env") or [] if e not in built_in],
-                  "Labels": {**labels, **unraid_labels()}, "ExposedPorts": {"25565/tcp": {}}, "Tty": False, "OpenStdin": False,
-                  "HostConfig": info["HostConfig"]}
+        ports = {"25565/tcp": {}, **{p: {} for p in info["HostConfig"].get("PortBindings") or {}}}
+        # HOST_...: Unraid adds these itself each time
+        env = [e for e in info["Config"].get("Env") or [] if e not in built_in and not e.startswith(("HOST_OS=", "HOST_HOSTNAME=", "HOST_CONTAINERNAME="))]
+        return {"Image": info["Config"]["Image"], "Env": env, "Labels": {**(info["Config"].get("Labels") or {}), **unraid_labels()},
+                "ExposedPorts": ports, "Tty": False, "OpenStdin": False, "HostConfig": info["HostConfig"]}
+
+    def _swap(self, info, config, t, start=True):
+        """Replace the container with one made from `config`. Its files are in its folder and aren't touched.
+        False: it couldn't be done, and the old container is back (stopped)."""
         code, _ = docker("POST", self.path(f"/stop?t={t}"), timeout=t + 30)
         if code not in (204, 304):
             return False
@@ -380,15 +429,93 @@ class DockerBackend:
         if code != 204:
             return False
         code, _ = docker("POST", f"/containers/create?name={self.name}", timeout=60, body=config)
-        if code == 201:
+        done = code == 201
+        if done and start:
             code, _ = docker("POST", self.path("/start"), timeout=60)
-        if code != 204:             # put the old one back; the caller then starts it
+            done = code == 204
+        if not done:
             docker("DELETE", self.path("?force=true"), timeout=60)
             docker("POST", f"{old}/rename?name={self.name}", timeout=30)
             return False
         docker("DELETE", f"{old}?force=true", timeout=60)
         save_unraid_template(self.name, config)
         return True
+
+    def add_to_unraid(self, t):
+        """Labels can't be added to a container, so one made before Blockwarden did this is swapped for a copy that
+        has them. True: the copy is running. Anything else: carry on as before."""
+        code, info = docker("GET", self.path("/json"), timeout=10)
+        labels = (info.get("Config") or {}).get("Labels") or {} if code == 200 else {}
+        if labels.get(LABEL) != "true" or labels.get(UNRAID_LABEL):
+            return False
+        config = self._settings(info)
+        return bool(config) and self._swap(info, config, t)
+
+    def limits(self, want, t=120):
+        """Change what the container may use. Only the settings in `want` change:
+             cores        CPU cores (as many as there are: no limit)                      at once
+             memory_mb    the container's memory limit (as much as there is: no limit)    at once
+             priority     low, normal or high, for when servers compete for the CPU       at once
+             autostart    start again after a crash or a reboot                           at once
+             heap_mb      memory for Minecraft itself; only for containers Blockwarden made. The container is swapped
+                          for a copy, because this is fixed when a container is made. A running server restarts."""
+        code, info = docker("GET", self.path("/json"), timeout=10)
+        if code != 200:
+            return 404, {"detail": f"Container {self.name} not found"}
+        host = info["HostConfig"]
+        now = self.status()[1]
+        unknown = set(want) - {"cores", "memory_mb", "priority", "autostart", "heap_mb"}
+        if unknown or not want:
+            return 400, {"detail": f"Not allowed: {', '.join(sorted(unknown))[:200]}" if unknown else "Nothing to change."}
+        change = {}
+        if "cores" in want:
+            most = now["cores_max"]
+            if not is_number(want["cores"]) or not 0.5 <= want["cores"] <= most:
+                return 400, {"detail": f"Cores must be between 0.5 and {most}."}
+            if host.get("CpuQuota", 0) > 0 or host.get("CpuPeriod", 0) > 0:     # Docker refuses to mix the two ways of saying it
+                change.update(CpuPeriod=100000, CpuQuota=int(want["cores"] * 100000))
+            else:
+                change["NanoCpus"] = int(want["cores"] * 1e9)
+        if "priority" in want:
+            if want["priority"] not in PRIORITIES:
+                return 400, {"detail": "Priority must be low, normal or high."}
+            change["CpuShares"] = PRIORITIES[want["priority"]]
+        if "autostart" in want:
+            if not isinstance(want["autostart"], bool):
+                return 400, {"detail": "autostart must be true or false."}
+            change["RestartPolicy"] = {"Name": "unless-stopped" if want["autostart"] else "no"}
+        if "memory_mb" in want:
+            mb, heap, used = want["memory_mb"], now["heap_mb"] or 0, (now.get("memory_used") or 0) >> 20
+            least = max(512, heap + 512 if heap else 0, int(used * 1.1))    # below this Linux would kill the server
+            most = now["host_memory"] >> 20
+            if not is_number(mb) or not least <= mb <= most:
+                return 400, {"detail": f"The memory limit must be between {least} MB (what Minecraft needs) and {most} MB."}
+            change.update(memory_limit(int(mb), host))
+        if "heap_mb" in want:
+            mb = want["heap_mb"]
+            if not now["heap_max_mb"]:
+                return 403, {"detail": "Blockwarden didn't make this container, so its Minecraft memory is set where it was made (its MEMORY setting)."}
+            if not is_number(mb) or not 1024 <= mb <= now["heap_max_mb"]:
+                return 400, {"detail": f"Memory for Minecraft must be between 1024 and {now['heap_max_mb']} MB."}
+            config = self._settings(info)
+            if not config:
+                return 502, {"detail": "The server's Docker image is missing, so its container can't be made again."}
+            config["Env"] = [e for e in config["Env"] if not e.startswith(("MEMORY=", "INIT_MEMORY=", "MAX_MEMORY="))] + [f"MEMORY={int(mb)}M"]
+            config["HostConfig"] = {**host, **memory_limit(int(mb) + max(512, int(mb) // 4), host), **change}
+            if not self._swap(info, config, t, start=now["running"]):
+                if now["running"]:
+                    docker("POST", self.path("/start"), timeout=60)
+                return 502, {"detail": "Docker couldn't make the changed container. The server is back as it was."}
+            return 200, {"ok": True, "restarted": now["running"]}
+        code, body = docker("POST", self.path("/update"), timeout=30, body=change)
+        if code != 200:
+            return 502, {"detail": body.get("message", f"Docker returned {code}")[:300]}
+        if now["heap_max_mb"]:
+            code, info = docker("GET", self.path("/json"), timeout=10)
+            config = self._settings(info) if code == 200 else None
+            if config:
+                save_unraid_template(self.name, config)
+        return 200, {"ok": True, "restarted": False}
 
     def action(self, action, t):
         if UNRAID_TEMPLATES and action in ("start", "restart") and self.add_to_unraid(t):
@@ -1361,6 +1488,10 @@ class Handler(BaseHTTPRequestHandler):
                 if not isinstance(command, str) or not CONSOLE_ALLOWED.fullmatch(command):
                     return self.reply(403, {"detail": "command not allowed"})
                 return self.reply(*b.console(command))
+            if what == "limits":
+                if not hasattr(b, "limits"):
+                    return self.reply(409, {"detail": "Only servers in Docker have these settings."})
+                return self.reply(*b.limits(read_json(self, 1024)))
             if what not in ("start", "stop", "restart"):
                 return self.reply(404, {"detail": "not found"})
             try:

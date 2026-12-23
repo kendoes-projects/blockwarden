@@ -786,8 +786,16 @@
 .server-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 20px; margin-bottom: 20px; }
 .server-card.is-current { box-shadow: 0 0 0 3px var(--accent); }
 .server-pic { width: 40px; height: 40px; flex: none; object-fit: cover; stroke: none; }
-.server-card .card-head > div { flex: 1; min-width: 0; }
-.server-card .card-head h2 { overflow-wrap: anywhere; }
+.server-card .card-head > div { flex: 1 1 170px; min-width: 0; }
+.server-card .card-head h2 { overflow-wrap: anywhere; position: relative; z-index: 6; }   /* above the vines */
+.usage { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; min-height: 84px; }
+.usage-row { display: grid; grid-template-columns: auto 1fr; gap: 4px 8px; align-content: start; font-size: 14px; }
+.usage-row > span { color: var(--text-2); }
+.usage-row > strong { text-align: right; }
+.usage-row > .meter { grid-column: 1 / -1; }
+.res-form { display: grid; gap: 16px; margin-top: 8px; }
+.res-row input[type="range"] { width: 100%; min-height: 36px; accent-color: var(--accent); }
+.res-row output { font-weight: 700; float: right; }
 .server-card-body { display: grid; gap: 10px; }
 .server-card-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .server-empty { grid-column: 1 / -1; display: grid; justify-items: start; gap: 10px; padding: 28px; background: var(--surface); border: 3px solid var(--outline); }

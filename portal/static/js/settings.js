@@ -4,7 +4,7 @@
   const EVENT_LABELS = { crash: 'Crashes & unexpected stops', start: 'Server started', stop: 'Server stopped', restart: 'Restarts', join: 'Player joins', leave: 'Player leaves',
                          ram: 'High memory', tps: 'Lag (low TPS)', backup_ok: 'Backup finished', backup_fail: 'Backup failed', schedule: 'Scheduled task failed',
                          storage: 'Storage getting full / read-only', watchdog: 'Portal or helper stopped', join_request: 'New join request', mod_updates: 'Mod updates available' };
-  const ACTION_LABELS = { 'auth.password_changed': 'changed their password', 'server.start': 'started the server', 'server.stop': 'stopped the server', 'server.restart': 'restarted the server',
+  const ACTION_LABELS = { 'auth.password_changed': 'changed their password', 'server.start': 'started the server', 'server.stop': 'stopped the server', 'server.restart': 'restarted the server', 'server.resources': 'changed resources',
     'server.started': 'server came online', 'server.stopped': 'server went offline', 'server.crashed': 'server crashed', 'console.command': 'ran', 'mods.install': 'installed', 'mods.remove': 'removed mod',
     'mods.upload': 'uploaded', 'mods.restore': 'restored mod', 'backup.ok': 'backup made', 'backup.failed': 'backup failed', 'backup.deleted': 'deleted backup', 'schedule.created': 'scheduled',
     'schedule.updated': 'edited task', 'schedule.deleted': 'deleted task', 'schedule.run_now': 'ran task', 'user.created': 'added user', 'user.updated': 'updated user', 'user.deleted': 'deleted user',
