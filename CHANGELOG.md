@@ -14,6 +14,7 @@
 - **Feed The Beast modpacks**: search and install them like Modrinth and CurseForge ones, no key needed (Docker installs).
 - **Server folders from other launchers**: uploads made by ATLauncher or downloaded from Technic are recognised by their Forge or Fabric jar,
   and a Prism or MultiMC instance gets instructions for exporting it the right way.
+- **New icons** throughout, from the Lucide set, in one weight and style.
 - **Resources for every server** on the All servers page: CPU, memory and players, out of what that server was given. People who may start
   and stop servers (admins and owners) also see disk and the total for the whole machine. The new Resources button changes CPU
   cores, priority and automatic restart straight away, and the memory for Minecraft with a restart. (Docker servers only.)

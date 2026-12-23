@@ -48,7 +48,6 @@
 }
 :root[data-look="stone"] :is(code, .code, .mono, .terminal, .command input, .prompt, .sky-clock, .chip[data-command]) { font-family: var(--mono); font-size-adjust: none; }
 :root[data-look="stone"] :is(.terminal, .code, textarea.code) { font-size: 18px; line-height: 1.2; }
-:root[data-look="stone"] .ico { stroke-width: 2; stroke-linecap: square; stroke-linejoin: miter; }
 
 /* Tiny5 is a small face: scale it up everywhere the console font isn't used */
 :root[data-look="stone"] body, :root[data-look="stone"] body *:not(.terminal *, code *, .code *) { font-size-adjust: ex-height .6; }

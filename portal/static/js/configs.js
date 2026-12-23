@@ -258,7 +258,7 @@
       if (f.min != null || f.max != null) bits.push(f.min != null && f.max != null ? `Range ${fmtNum(f.min)} – ${fmtNum(f.max)}` : f.min != null ? `At least ${fmtNum(f.min)}` : `At most ${fmtNum(f.max)}`);
       if (f.default != null) bits.push(`Default ${String(f.default).replace(/^"|"$/g, '')}`);
       if (bits.length) info.append(el('small', 'cfg-hint', bits.join(' · ')));
-      if (f.locked) info.append(el('small', 'cfg-lock', `🔒 ${f.locked}`));
+      if (f.locked) { const l = el('small', 'cfg-lock', ` ${f.locked}`); l.prepend(icon('lock')); info.append(l); }
       if (f.managed) info.append(el('small', 'cfg-managed', f.managed));
       const [ctrl, reset] = control(f);
       const side = el('div', 'cfg-ctrl'); side.append(ctrl);

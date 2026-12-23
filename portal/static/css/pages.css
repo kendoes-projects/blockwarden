@@ -112,7 +112,6 @@
 .mod-meta { font-size: 14.0px; color: var(--text-2); white-space: nowrap; }
 .stat-gear { position: absolute; top: 10px; right: 10px; z-index: 2; width: 28px; height: 28px; display: grid; place-items: center; padding: 0 0 2px; border: 2px solid var(--outline); background: var(--btn); color: var(--btn-text); box-shadow: inset 0 -3px 0 var(--btn-lo), inset 2px 2px 0 rgba(255,255,255,.7); }
 .stat-gear:hover { background: var(--btn-hover); }
-.stat-gear .ico { width: 14px; height: 14px; }
 @keyframes pop { from { opacity: 0; transform: scale(.94); } }
 @media (max-width: 1180px) {
   .activity { flex: none; height: auto; max-height: 360px; min-height: 0; }
@@ -300,8 +299,7 @@
 .console-hint code { font-family: var(--mono); font-size: 12.5px; padding: 1px 6px; background: rgba(0,0,0,.25); border: 1px solid rgba(0,0,0,.35); color: var(--text); user-select: all; }
 
 /* ---- from v5.css ---- */
-.stat-gear { top: 12px; right: 12px; width: 28px; height: 28px; padding: 0; }
-.stat-gear .ico { width: 16px; height: 16px; }
+.stat-gear { top: 12px; right: 12px; width: 32px; height: 32px; padding: 0; }
 .head-stack { top: 12px; right: 12px; }
 .head-stack .head.sm, .head-stack .more { width: 28px; height: 28px; }
 .cfg { display: grid; grid-template-columns: minmax(280px, 360px) minmax(0, 1fr); gap: 14px; align-items: start; }

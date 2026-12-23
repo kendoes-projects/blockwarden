@@ -100,7 +100,7 @@
       const cores = u.cores, on = u.running;
       box.replaceChildren(
         usageRow('CPU', !on ? 'Off' : u.cpu_percent == null ? '…' : `${coresText(u.cpu_percent / 100)}${cores ? ` of ${coresText(cores)}` : ''} cores`, on && cores ? u.cpu_percent / 100 / cores : 0),
-        usageRow('Memory', !on ? 'Off' : `${fmtBytes(u.memory_used)}${u.memory_limit ? ` of ${fmtBytes(u.memory_limit)}` : ''}`, on && u.memory_limit ? u.memory_used / u.memory_limit : 0),
+        usageRow('Memory', !on ? 'Off' : u.memory_limit ? `${(u.memory_used / 1073741824).toFixed(1)} of ${+(u.memory_limit / 1073741824).toFixed(1)} GB` : fmtBytes(u.memory_used), on && u.memory_limit ? u.memory_used / u.memory_limit : 0),
         usageRow('Players', on ? `${u.players.online || 0}${u.players.max ? ` of ${u.players.max}` : ''}` : 'Off'),
         ...(App.can('server') ? [usageRow('Disk', u.server_size ? fmtBytes(u.server_size) : 'Measuring…')] : []));
       return u;
@@ -193,7 +193,7 @@
       };
       if (s.running) { power('Restart', 'restart', 'refresh'); power('Stop', 'stop', 'stop', 'btn-ghost'); } else power('Start', 'start', 'play');
     }
-    if (s.status === 'ready' && App.can('settings')) actions.append(btn('Change picture', 'btn btn-ghost btn-sm', () => changePicture(s), 'edit'));
+    if (s.status === 'ready' && App.can('settings')) actions.append(btn('Change picture', 'btn btn-ghost btn-sm', () => changePicture(s), 'image'));
     if (canManage) {
       if (s.status === 'ready' && !s.error && s.control === 'docker') { const b = btn('Resources', 'btn btn-secondary btn-sm', () => editResources(s, b), 'sliders'); actions.append(b); }
       actions.append(btn('Rename', 'btn btn-ghost btn-sm', () => renameServer(s), 'edit'));

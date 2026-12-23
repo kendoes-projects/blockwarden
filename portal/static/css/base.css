@@ -102,7 +102,7 @@ code, .code, .mono { font-family: var(--mono); font-size: .92em; }
 code { background: var(--well); padding: 1px 5px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .svg-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
-.ico { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; vertical-align: -3px; }
+.ico { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vertical-align: -3px; }
 .ico-fill { fill: currentColor; stroke: none; }
 .muted-note { color: var(--text-2); font-size: 14px; }
 .strong { font-weight: 700; color: var(--text); }
