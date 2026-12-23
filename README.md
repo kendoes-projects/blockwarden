@@ -62,6 +62,7 @@ Pick the one that matches how your server runs.
 
 | Your server runs… | Use | Guide |
 | --- | --- | --- |
+| On a Windows or Linux desktop, the easiest start | `install/docker/start-windows.bat` or `start-linux.sh` | [Docker](docs/install-docker.md#on-a-windows-or-linux-desktop) |
 | Not set up yet, or in Docker with Compose | `install/docker/compose.yml` | [Docker](docs/install-docker.md) |
 | In a Docker container you already have | `install/docker/compose.existing.yml` | [Docker](docs/install-docker.md#an-existing-container) |
 | On Unraid | `install/unraid/install.sh` | [Unraid](docs/install-unraid.md) |
@@ -103,6 +104,13 @@ files on the machine. [Security](docs/security.md) explains the model and what i
 ## How it was made
 
 The code for Blockwarden was written with [Claude](https://claude.ai), Anthropic's AI assistant.
+
+## Credits
+
+The method of creating the Minecraft server in Docker comes from
+[itzg/docker-minecraft-server](https://github.com/itzg/docker-minecraft-server), which is licensed
+under Apache-2.0. `install/docker/compose.yml` runs its `itzg/minecraft-server` image, configured
+through environment variables, and the Windows and Linux start scripts build on that compose file.
 
 ## License
 

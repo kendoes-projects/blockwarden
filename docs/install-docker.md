@@ -37,6 +37,21 @@ The last command asks for a password and creates the owner account. Open
 `--build` builds the images from this copy of the code. Without it, Compose pulls the published
 images from the registry named by `BW_REGISTRY`.
 
+## On a Windows or Linux desktop
+
+The two start scripts in `install/docker/` do the steps above for you:
+
+- **Windows:** install Docker Desktop and start it, then double-click `start-windows.bat`.
+- **Linux:** install Docker Engine with the Compose plugin, then run `bash start-linux.sh` in a
+  terminal.
+
+The first run writes `.env` with new random secrets, creates the folders, starts the containers,
+asks you to pick a sign-in name and password, and opens the panel. Later runs just start it again.
+To stop it, run `docker compose down` in that folder. Settings and backups stay where they are.
+
+The Minecraft server is created with the [itzg/docker-minecraft-server](https://github.com/itzg/docker-minecraft-server)
+method (Apache-2.0).
+
 ## An existing container
 
 Use `compose.existing.yml`, which leaves out the Minecraft service.

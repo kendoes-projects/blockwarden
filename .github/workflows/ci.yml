@@ -39,7 +39,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: ShellCheck
-        run: shellcheck -S warning install/unraid/*.sh install/linux/*.sh tools/*.sh
+        run: shellcheck -S warning install/unraid/*.sh install/linux/*.sh install/docker/*.sh tools/*.sh
 
   images:
     runs-on: ubuntu-latest

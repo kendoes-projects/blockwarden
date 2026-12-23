@@ -6,6 +6,9 @@
 #   4. docker compose exec blockwarden python -m app.cli adduser <your name>
 #   5. open http://<this machine>:8787
 #
+# On Windows or a Linux desktop, start-windows.bat or start-linux.sh does steps 1 to 5 for you.
+# The Minecraft service uses itzg/docker-minecraft-server (https://github.com/itzg/docker-minecraft-server, Apache-2.0).
+#
 # Already have a Minecraft container? Use compose.existing.yml instead:
 #   docker compose -f compose.existing.yml up -d --build
 

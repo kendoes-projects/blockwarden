@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- One-click start scripts for Windows (`install/docker/start-windows.bat`) and Linux
+  (`install/docker/start-linux.sh`). They write `.env` with new secrets, start the Docker setup,
+  create your sign-in and open the panel.
+- Credits the itzg/docker-minecraft-server project, whose Docker method the server setup uses.
+
 ## 0.9.0
 
 The first public release.
