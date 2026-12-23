@@ -21,7 +21,7 @@
       const pct = limit ? used / limit * 100 : 0;
       $('ram-limit').textContent = limit ? `${pct.toFixed(0)}% of ${fmtBytes(limit)}${s.memory_limit_source === 'host' ? ' (whole server)' : ''}` : 'No limit set';
       fill.style.width = `${Math.min(100, pct)}%`;
-      fill.className = pct >= 92 ? 'critical' : pct >= 80 ? 'high' : '';
+      fill.className = s.memory_limit_source === 'minecraft' ? '' : pct >= 92 ? 'critical' : pct >= 80 ? 'high' : '';
     } else { $('ram-value').textContent = '—'; $('ram-limit').textContent = 'Server offline'; fill.style.width = '0%'; }
 
     const names = s.players?.names || [];

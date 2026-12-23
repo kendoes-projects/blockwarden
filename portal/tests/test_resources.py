@@ -111,3 +111,19 @@ def test_anything_else_is_refused(docker, bad):
     before = copy.deepcopy(docker.boxes)
     assert helper.DockerBackend("bw-mc-dw").limits(bad)[0] == 400
     assert docker.boxes == before
+
+
+async def test_only_those_who_run_servers_see_the_whole_machine(monkeypatch):
+    from app.routes import server
+    st = {"running": True, "memory_used": 7 * GB, "memory_limit": 47 * GB, "memory_limit_config": 0, "heap_mb": 12288, "host_cpus": 16,
+          "host_memory": 47 * GB}
+
+    async def status(*_a, **_k):
+        return st
+    monkeypatch.setattr(server.agent, "status", status)
+    viewer, admin = [await server.status(user={"perms": p}) for p in (["view"], ["view", "server"])]
+    assert viewer["memory_limit"] == admin["memory_limit"] == 12 * GB and viewer["memory_limit_source"] == "minecraft"
+    assert not {"host_cpus", "host_memory", "server_size"} & set(viewer) and admin["host_memory"] == 47 * GB
+    st["heap_mb"] = None          # nothing says what it may use
+    viewer, admin = [await server.status(user={"perms": p}) for p in (["view"], ["view", "server"])]
+    assert viewer["memory_limit"] == 0 and admin["memory_limit"] == 47 * GB

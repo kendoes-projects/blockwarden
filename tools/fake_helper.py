@@ -50,7 +50,7 @@ class H(BaseHTTPRequestHandler):
                               "running": st["running"], "started_at": started, "exit_code": 0, "oom_killed": False,
                               "ips": ["127.0.0.1"], "env_keys": ["MEMORY", "TYPE"], "cpu_percent": 37.5 if st["running"] else None,
                               "memory_used": 7.4e9, "memory_limit": 10.7e9, "host_cpus": 8, "cpu_limit_cores": 4,
-                              "host_memory": 32 << 30, "cores_max": 8, "pinned": False, "heap_mb": 8192, "heap_max_mb": 16384 if name != "minecraft" else 0,
+                              "host_memory": 32 << 30, "cores_max": 8, "pinned": False, "heap_mb": 12288, "heap_max_mb": 16384 if name != "minecraft" else 0,
                               "memory_limit_config": 0, "priority": "normal", "autostart": True, **st.get("limits", {})})
         if what == "events":
             return self.send({"events": [], "watched": ["minecraft"], "now": int(time.time())})

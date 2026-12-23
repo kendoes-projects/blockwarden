@@ -97,14 +97,15 @@
       const u = await api('status', { headers: { 'X-Blockwarden-Server': s.slug } }).catch(() => null);
       const box = $(`usage-${s.slug}`);
       if (!u || !box) return u;
-      const cores = u.cores || u.host_cpus, on = u.running;
+      const cores = u.cores, on = u.running;
       box.replaceChildren(
         usageRow('CPU', !on ? 'Off' : u.cpu_percent == null ? '…' : `${coresText(u.cpu_percent / 100)}${cores ? ` of ${coresText(cores)}` : ''} cores`, on && cores ? u.cpu_percent / 100 / cores : 0),
         usageRow('Memory', !on ? 'Off' : `${fmtBytes(u.memory_used)}${u.memory_limit ? ` of ${fmtBytes(u.memory_limit)}` : ''}`, on && u.memory_limit ? u.memory_used / u.memory_limit : 0),
-        usageRow('Disk', u.server_size ? fmtBytes(u.server_size) : 'Measuring…'),
-        usageRow('Players', on ? `${u.players.online || 0}${u.players.max ? ` of ${u.players.max}` : ''}` : 'Off'));
+        usageRow('Players', on ? `${u.players.online || 0}${u.players.max ? ` of ${u.players.max}` : ''}` : 'Off'),
+        ...(App.can('server') ? [usageRow('Disk', u.server_size ? fmtBytes(u.server_size) : 'Measuring…')] : []));
       return u;
     }));
+    if (!App.can('server')) return;      // the machine's totals are for admins and owners
     const live = all.filter(Boolean), sum = (f) => live.reduce((n, u) => n + (f(u) || 0), 0), host = live.find((u) => u.host_cpus) || {};
     $('servers-total').textContent = live.length ? `All servers together: ${coresText(sum((u) => u.running && u.cpu_percent / 100))}${host.host_cpus ? ` of ${host.host_cpus}` : ''} CPU cores, ${fmtBytes(sum((u) => u.running && u.memory_used))}${host.host_memory ? ` of ${fmtBytes(host.host_memory)}` : ''} memory, ${fmtBytes(sum((u) => u.server_size))} disk.` : '';
   }

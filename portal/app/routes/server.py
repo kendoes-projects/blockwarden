@@ -23,16 +23,23 @@ router = APIRouter()
 async def status(user=Depends(current_user)):
     st = await agent.status()
     running = bool(st.get("running"))
-    limit = monitor.effective_mem_limit(st)
+    # What this server may use: its limit, or what Minecraft was given. The whole machine is only for those who run servers.
+    heap = (st.get("heap_mb") or 0) * 1048576
+    whole = "server" in user["perms"]
+    typed = (db.get_setting("limits", {}) or {}).get("memory_gb")
+    source = "portal" if typed else "container" if st.get("memory_limit_config") else "minecraft" if heap else "host"
+    limit = heap if source == "minecraft" else 0 if source == "host" and not whole else monitor.effective_mem_limit(st)
+    machine = {"host_cpus": st.get("host_cpus"), "host_memory": st.get("host_memory"),
+               "server_size": (rt.disk.get("sizes") or {}).get("server_folder")} if whole else {}
     return {
+        **machine,
         "running": running, "state": st.get("state"), "error": st.get("error"), "ready": rt.ready if running else False,
-        "cpu_percent": st.get("cpu_percent"), "cores": monitor.effective_cores(st), "host_cpus": st.get("host_cpus"),
-        "memory_used": st.get("memory_used"), "memory_limit": limit, "memory_limit_source": "portal" if (db.get_setting("limits", {}) or {}).get("memory_gb") else ("container" if st.get("memory_limit_config") else "host"),
+        "cpu_percent": st.get("cpu_percent"), "cores": monitor.effective_cores(st),
+        "memory_used": st.get("memory_used"), "memory_limit": limit, "memory_limit_source": source,
         "started_at": st.get("started_at"), "oom_killed": st.get("oom_killed"), "exit_code": st.get("exit_code"),
         "players": {"online": len(rt.online) if running else None, "max": rt.max_players, "names": rt.online if running else []},
         "tps": rt.tps if running else None, "mspt": rt.mspt if running else None, "spark": rt.spark,
         "disk": {k: rt.disk.get(k) for k in ("fs_total", "fs_used", "fs_free")},
-        "server_size": (rt.disk.get("sizes") or {}).get("server_folder"), "host_memory": st.get("host_memory"),
         "unseen_crashes": db.one("SELECT COUNT(*) n FROM crashes WHERE seen=0")["n"],
     }
 
