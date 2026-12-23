@@ -31,6 +31,17 @@ Choose **Add a server** on the All servers page. Each new server becomes its own
 Docker tab (named `bw-mc-<name>`), stored in the "new servers" folder, on a network called
 `blockwarden` that Blockwarden also joins.
 
+### Editing a server in the Docker tab
+
+Click the server's icon and choose **Edit** to change its port, memory, version or any other setting of the
+[Minecraft image](https://docker-minecraft-server.readthedocs.io/). A server made before Blockwarden 0.10 gets the
+Edit button after you press **Restart** on it once in Blockwarden (not in Unraid).
+
+- Stop the server in Blockwarden first, press Apply, then start it again. Unraid only waits 10 seconds for a container
+  to stop, which can cut off a big server while it saves. You can raise that in Settings → Docker (stop the service to
+  change it).
+- Keep the name (`bw-mc-...`), the network and the extra parameters, or Blockwarden loses track of the server.
+
 If you edit Blockwarden's container in the Docker tab, Unraid recreates it on one network only. Run
 `docker network connect blockwarden blockwarden` afterwards (or run `update.sh`) so it can reach
 the new servers' consoles again.

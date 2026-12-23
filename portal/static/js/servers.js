@@ -101,6 +101,13 @@
       if (s.slug === serverSlug()) actions.append(btn('Open', 'btn btn-primary btn-sm', () => { location.hash = '#overview'; }, 'overview'));
       else actions.append(btn('Switch to it', 'btn btn-primary btn-sm', () => switchServer(s.slug), 'overview'));
     }
+    if (s.status === 'ready' && !s.error && App.can('server')) {
+      const power = (label, action, ic, style = 'btn-secondary') => {
+        const b = btn(label, `btn ${style} btn-sm`, async () => { await serverAction(action, s, b); setTimeout(renderServers, 4500); }, ic);
+        actions.append(b);
+      };
+      if (s.running) { power('Restart', 'restart', 'refresh'); power('Stop', 'stop', 'stop', 'btn-ghost'); } else power('Start', 'start', 'play');
+    }
     if (s.status === 'ready' && App.can('settings')) actions.append(btn('Change picture', 'btn btn-ghost btn-sm', () => changePicture(s), 'edit'));
     if (canManage) {
       actions.append(btn('Rename', 'btn btn-ghost btn-sm', () => renameServer(s), 'edit'));

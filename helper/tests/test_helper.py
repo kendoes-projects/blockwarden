@@ -4,6 +4,7 @@ import os
 os.environ.setdefault("EVENTS_FILE", os.path.join(os.path.dirname(__file__), ".events-test.json"))
 import json  # noqa: E402
 import time  # noqa: E402
+from xml.etree import ElementTree  # noqa: E402
 
 import pytest  # noqa: E402
 
@@ -209,3 +210,88 @@ def test_process_server_runs_with_a_real_console(process_env):
 def test_unknown_process_server_is_refused(process_env):
     assert helper.ProcessManager().get("../creative") is None
     assert helper.ProcessManager().get("nobody") is None
+
+
+# ---------------------------------------------------------------- Unraid's Docker tab
+class FakeDocker:
+    """Just enough of Docker's API to swap a container."""
+    def __init__(self, containers, fail=None):
+        self.c, self.fail, self.calls = containers, fail, []
+
+    def find(self, ref):
+        return next((n for n, c in self.c.items() if ref in (n, c["Id"])), None)
+
+    def __call__(self, method, path, timeout=30, raw=False, body=None):
+        self.calls.append(f"{method} {path.split('?')[0]}")
+        if self.fail and self.fail in path and method == "POST":
+            return 500, {"message": "no"}
+        if path.startswith("/images/"):
+            return 200, {"Config": {"Env": ["PATH=/usr/bin"]}}
+        if path.startswith("/containers/create"):
+            name = path.split("name=")[1]
+            self.c[name] = {"Id": "new", "Image": "sha256:abc", "Config": body, "HostConfig": body["HostConfig"], "State": {"Running": False}}
+            return 201, {"Id": "new"}
+        name = self.find(path.split("/")[2].split("?")[0])
+        if not name:
+            return 404, {}
+        if method == "DELETE":
+            del self.c[name]
+            return 204, {}
+        if path.endswith("/json"):
+            return 200, self.c[name]
+        if "/rename" in path:
+            self.c[path.split("name=")[1]] = self.c.pop(name)
+        elif "/stop" in path:
+            self.c[name]["State"]["Running"] = False
+        else:
+            self.c[name]["State"]["Running"] = True
+        return 204, {}
+
+
+@pytest.fixture
+def unraid(docker_env, monkeypatch, tmp_path):
+    """A server made before Blockwarden added servers to Unraid's Docker tab."""
+    env = {"TYPE": "FORGE", "MOTD": "Tom & \"Jo\" <3", "RCON_PASSWORD": "s3cret"}
+    _, _, cfg = helper.DockerManager.build_spec({**GOOD, "env": env})
+    cfg["Env"].append("PATH=/usr/bin")
+    old = {"Id": "old", "Image": "sha256:abc", "Config": cfg, "HostConfig": cfg["HostConfig"], "State": {"Running": True}}
+    monkeypatch.setattr(helper, "UNRAID_TEMPLATES", str(tmp_path))
+    monkeypatch.setattr(helper, "UNRAID_ICON", "http://tower:8788/static/icon.png")
+
+    def make(fail=None):
+        fake = FakeDocker({"bw-mc-survival": old}, fail)
+        monkeypatch.setattr(helper, "docker", fake)
+        return fake, tmp_path / "my-bw-mc-survival.xml"
+    return make
+
+
+def test_restart_adds_an_older_server_to_unraid(unraid):
+    fake, template = unraid()
+    assert helper.DockerBackend("bw-mc-survival").action("restart", 90)[0] == 200
+    assert list(fake.c) == ["bw-mc-survival"]
+    new = fake.c["bw-mc-survival"]
+    assert new["Id"] == "new" and new["State"]["Running"]
+    assert new["Config"]["Labels"]["net.unraid.docker.managed"] == "dockerman" and new["Config"]["Labels"]["io.blockwarden.managed"] == "true"
+    assert "PATH=/usr/bin" not in new["Config"]["Env"] and "TYPE=FORGE" in new["Config"]["Env"]
+    assert new["HostConfig"]["Binds"] == ["/mnt/user/servers/survival:/data"]
+    root = ElementTree.parse(template).getroot()
+    values = {c.get("Target"): c for c in root.findall("Config")}
+    assert root.findtext("Name") == "bw-mc-survival" and root.findtext("Network") == "minecraft"
+    assert values["25565"].text == "25566" and values["/data"].text == "/mnt/user/servers/survival"
+    assert values["MOTD"].text == "Tom & \"Jo\" <3" and values["RCON_PASSWORD"].get("Mask") == "true"
+    assert "--label io.blockwarden.managed=true --label io.blockwarden.server=survival" in root.findtext("ExtraParams")
+    fake.calls.clear()                                     # the next restart is an ordinary one
+    helper.DockerBackend("bw-mc-survival").action("restart", 90)
+    assert fake.calls == ["GET /containers/bw-mc-survival/json", "POST /containers/bw-mc-survival/restart"]
+
+
+@pytest.mark.parametrize("fail", ["/create", "/survival/start", "/rename", "/stop"])
+def test_a_failed_swap_keeps_the_old_server(unraid, fail):
+    fake, template = unraid(fail.replace("/survival", "/bw-mc-survival"))
+    assert helper.DockerBackend("bw-mc-survival").action("restart", 90)[0] == 200
+    assert list(fake.c) == ["bw-mc-survival"] and fake.c["bw-mc-survival"]["Id"] == "old"
+    assert fake.c["bw-mc-survival"]["State"]["Running"] and not template.exists()
+
+
+def test_nothing_unraid_elsewhere(docker_env):
+    assert not any("unraid" in k for k in helper.DockerManager.build_spec(dict(GOOD))[2]["Labels"])

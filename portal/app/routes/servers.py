@@ -42,6 +42,10 @@ async def _live(s):
         st = await asyncio.wait_for(agent_client.helper.for_target(s["target"]).status(max_age=0), 8)
     except TimeoutError:
         st = {"error": "The helper didn't answer in time."}
+    port, spec = str(st.get("game_port") or ""), s.get("spec") or {}
+    if port.isdigit() and not s["legacy"] and int(port) != spec.get("game_port"):    # changed on Unraid's Edit page
+        s["spec"] = {**spec, "game_port": int(port)}
+        registry.update(s["slug"], spec=s["spec"])
     _status_cache[key] = (time.time(), st)
     return st
 

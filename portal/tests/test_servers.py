@@ -304,3 +304,19 @@ def test_each_server_serves_its_own_picture(tmp_path, monkeypatch):
     for slug in ("b", "nope"):
         with pytest.raises(HTTPException):
             asyncio.run(servers.server_logo(slug, user={}))
+
+
+def test_a_port_changed_in_unraid_is_picked_up(monkeypatch):
+    from app import agent_client, registry
+    from app.routes import servers
+    saved = {}
+
+    class Target:
+        async def status(self, max_age=0):
+            return {"running": True, "game_port": "25580"}
+
+    monkeypatch.setattr(agent_client.helper, "for_target", lambda t: Target(), raising=False)
+    monkeypatch.setattr(registry, "update", lambda slug, **f: saved.update({slug: f["spec"]}))
+    s = {"slug": "port-test", "status": "ready", "target": "bw-mc-port-test", "legacy": False, "spec": {"game_port": 25570, "mc": "1.12.2"}}
+    asyncio.run(servers._live(s))
+    assert saved == {"port-test": {"game_port": 25580, "mc": "1.12.2"}} and s["spec"]["game_port"] == 25580

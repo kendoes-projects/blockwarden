@@ -46,6 +46,8 @@ import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
+from xml.sax.saxutils import escape as xml_escape
+from xml.sax.saxutils import quoteattr
 
 IS_WINDOWS = os.name == "nt"
 CONTROL = os.environ.get("CONTROL", "docker").strip().lower()
@@ -72,6 +74,9 @@ NAME_OK = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.@-]{0,127}")
 SLUG_OK = re.compile(r"[a-z0-9][a-z0-9-]{0,31}")
 MANAGED_PREFIX = "bw-mc-"
 LABEL = "io.blockwarden.managed"
+UNRAID_TEMPLATES = os.environ.get("UNRAID_TEMPLATES", "").strip()     # Unraid only: where its Docker tab keeps templates
+UNRAID_ICON = os.environ.get("UNRAID_ICON", "").strip()
+UNRAID_LABEL = "net.unraid.docker.managed"                            # without it Unraid says "3rd Party" and hides Edit
 JAVA_TAGS = (8, 11, 17, 21, 25)
 WATCHED_EXTRA = [n for n in (os.environ.get("PORTAL_CONTAINER", "").strip(), os.environ.get("HELPER_CONTAINER", "").strip())
                  if n and NAME_OK.fullmatch(n)]
@@ -206,6 +211,67 @@ def demux(data):
     return data
 
 
+def unraid_labels():
+    if not UNRAID_TEMPLATES:
+        return {}
+    return {UNRAID_LABEL: "dockerman", **({"net.unraid.docker.icon": UNRAID_ICON} if UNRAID_ICON else {})}
+
+
+# What Unraid's Edit page says next to each setting; the ones named here show without "advanced view".
+UNRAID_HINTS = {
+    "VERSION": "Minecraft version. Changing it on an existing world can damage the world: back up first.",
+    "TYPE": "Server type. Leave as it is unless you know the world and mods fit another one.",
+    "MEMORY": "Memory for Minecraft, for example 8192M.",
+    "MOTD": "The line players see in their server list.",
+    "MODRINTH_PROJECTS": "Mods or plugins fetched from Modrinth at every start. A ? after a name skips it when no version fits.",
+}
+UNRAID_SECRET = re.compile(r"PASSWORD|API_KEY|TOKEN|SECRET")
+
+
+def unraid_template(name, config):
+    """The file behind Edit in Unraid's Docker tab, from a container's Docker settings."""
+    host = config["HostConfig"]
+
+    def field(label, target, value, kind, mode="", about="", show="always"):
+        attrs = {"Name": label, "Target": target, "Default": "", "Mode": mode, "Description": about, "Type": kind, "Display": show,
+                 "Required": "false" if kind == "Variable" else "true",
+                 "Mask": "true" if kind == "Variable" and UNRAID_SECRET.search(target) else "false"}
+        return "  <Config " + " ".join(f"{k}={quoteattr(v)}" for k, v in attrs.items()) + f">{xml_escape(value)}</Config>"
+
+    fields = [field("Game port", inside.split("/")[0], p["HostPort"], "Port", inside.split("/")[1], "The port players connect to.")
+              for inside, ports in (host.get("PortBindings") or {}).items() for p in ports or []]
+    for bind in host.get("Binds") or []:
+        src, dst = bind.split(":")[:2]
+        fields.append(field("Server folder", dst, src, "Path", "rw", "World, mods and settings. Don't change it: Blockwarden looks here too."))
+    for item in config.get("Env") or []:
+        k, _, v = item.partition("=")
+        fields.append(field(k, k, v, "Variable", about=UNRAID_HINTS.get(k, ""), show="always" if k in UNRAID_HINTS else "advanced"))
+    labels = " ".join(f"--label {k}={v}" for k, v in config["Labels"].items() if k.startswith("io.blockwarden."))
+    # No --memory here: raising MEMORY on the Edit page would then get the server killed for going over it.
+    extra = f"{labels} --restart unless-stopped --security-opt no-new-privileges:true --log-opt max-size=20m --log-opt max-file=3"
+    about = ("Minecraft server made by Blockwarden. Stop it in Blockwarden before you press Apply: Unraid only waits 10 seconds "
+             "(Settings, Docker, stop timeout) before it cuts a container off, which can lose recent world changes. "
+             "Keep the name and network as they are, or Blockwarden loses track of the server.")
+    return "\n".join(['<?xml version="1.0"?>', '<Container version="2">', f"  <Name>{xml_escape(name)}</Name>",
+                      f"  <Repository>{xml_escape(config['Image'])}</Repository>", "  <Registry>https://hub.docker.com/r/itzg/minecraft-server</Registry>",
+                      f"  <Network>{xml_escape(host['NetworkMode'])}</Network>", "  <MyIP/>", "  <Shell>bash</Shell>", "  <Privileged>false</Privileged>",
+                      "  <Project>https://docker-minecraft-server.readthedocs.io/</Project>", f"  <Overview>{xml_escape(about)}</Overview>",
+                      "  <Category>GameServers:</Category>", f"  <Icon>{xml_escape(UNRAID_ICON)}</Icon>",
+                      f"  <ExtraParams>{xml_escape(extra)}</ExtraParams>", *fields, "</Container>", ""])
+
+
+def save_unraid_template(name, config):
+    if not UNRAID_TEMPLATES:
+        return
+    path = os.path.join(UNRAID_TEMPLATES, f"my-{name}.xml")
+    try:
+        with open(path + ".tmp", "w", encoding="utf-8", opener=lambda p, flags: os.open(p, flags, 0o600)) as f:   # holds passwords
+            f.write(unraid_template(name, config))
+        os.replace(path + ".tmp", path)
+    except OSError as exc:      # the server itself is fine without it
+        print(f"note: couldn't save the Unraid template for {name} ({exc})", flush=True)
+
+
 class DockerBackend:
     """One container."""
     kind = "docker"
@@ -280,6 +346,7 @@ class DockerBackend:
             "env_keys": sorted({k for k in env if re.fullmatch(r"[A-Z][A-Z0-9_]{0,63}", k)}),
             "console": "CREATE_CONSOLE_IN_PIPE" in env,
             "cpu_limit_cores": round(cores, 2), "memory_limit_config": hc.get("Memory") or 0,
+            "game_port": next((p.get("HostPort") for p in (hc.get("PortBindings") or {}).get("25565/tcp") or []), None),
         }
         if out["running"]:
             out.update(self._stats())
@@ -291,7 +358,41 @@ class DockerBackend:
             return 502, {"detail": "could not read logs"}
         return 200, {"text": demux(data).decode("utf-8", "replace")}
 
+    def add_to_unraid(self, t):
+        """Labels can't be added to a container, so one made before Blockwarden did this is swapped for a copy that
+        has them. Its files are in its folder and aren't touched. True: the copy is running. Anything else: carry on as before."""
+        code, info = docker("GET", self.path("/json"), timeout=10)
+        labels = (info.get("Config") or {}).get("Labels") or {} if code == 200 else {}
+        if labels.get(LABEL) != "true" or labels.get(UNRAID_LABEL):
+            return False
+        code, image = docker("GET", f"/images/{urllib.parse.quote(info['Image'], safe=':')}/json", timeout=10)
+        if code != 200:
+            return False
+        built_in = set((image.get("Config") or {}).get("Env") or [])
+        config = {"Image": info["Config"]["Image"], "Env": [e for e in info["Config"].get("Env") or [] if e not in built_in],
+                  "Labels": {**labels, **unraid_labels()}, "ExposedPorts": {"25565/tcp": {}}, "Tty": False, "OpenStdin": False,
+                  "HostConfig": info["HostConfig"]}
+        code, _ = docker("POST", self.path(f"/stop?t={t}"), timeout=t + 30)
+        if code not in (204, 304):
+            return False
+        old = f"/containers/{info['Id']}"
+        code, _ = docker("POST", f"{old}/rename?name={self.name}-old", timeout=30)
+        if code != 204:
+            return False
+        code, _ = docker("POST", f"/containers/create?name={self.name}", timeout=60, body=config)
+        if code == 201:
+            code, _ = docker("POST", self.path("/start"), timeout=60)
+        if code != 204:             # put the old one back; the caller then starts it
+            docker("DELETE", self.path("?force=true"), timeout=60)
+            docker("POST", f"{old}/rename?name={self.name}", timeout=30)
+            return False
+        docker("DELETE", f"{old}?force=true", timeout=60)
+        save_unraid_template(self.name, config)
+        return True
+
     def action(self, action, t):
+        if UNRAID_TEMPLATES and action in ("start", "restart") and self.add_to_unraid(t):
+            return ok(action)
         path = self.path(f"/{action}") + ("" if action == "start" else f"?t={t}")
         code, body = docker("POST", path, timeout=t + 30)
         if code in (204, 304):
@@ -418,7 +519,7 @@ class DockerManager:
         return slug, java, {
             "Image": f"{MC_IMAGE}:java{java}",
             "Env": envlist,
-            "Labels": {LABEL: "true", "io.blockwarden.server": slug},
+            "Labels": {LABEL: "true", "io.blockwarden.server": slug, **unraid_labels()},
             "ExposedPorts": {"25565/tcp": {}},
             "Tty": False, "OpenStdin": False,
             "HostConfig": {
@@ -472,6 +573,7 @@ class DockerManager:
         if code != 201:
             return 502, {"detail": made.get("message", f"Docker returned {code}")[:300]}
         self._backends.pop(name, None)
+        save_unraid_template(name, config)
         if spec.get("start", True):
             code, body = docker("POST", f"/containers/{name}/start", timeout=60)
             if code not in (204, 304):
@@ -488,6 +590,8 @@ class DockerManager:
         if code not in (204, 404):
             return 502, {"detail": body.get("message", f"Docker returned {code}")}
         self._backends.pop(name, None)
+        if UNRAID_TEMPLATES:
+            Path(UNRAID_TEMPLATES, f"my-{name}.xml").unlink(missing_ok=True)
         record(name, "destroy")
         return 200, {"ok": True, "removed": name, "files_kept": True}
 

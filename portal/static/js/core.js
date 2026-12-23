@@ -428,23 +428,25 @@ function countdownPicker(defaultOn) {
   wrap.append(cb, el('span', '', 'Warn players first with a countdown of'), sel);
   return { node: wrap, get: () => (cb.checked ? sel.value.split(',').map(Number) : []) };
 }
-async function serverAction(action) {
-  const online = App.online.length;
+// With no server given it's the open one. Others are asked through their own panel, with the same rules.
+async function serverAction(action, server = null, button = $(`${action}-btn`)) {
+  const headers = server ? { 'X-Blockwarden-Server': server.slug } : {};
+  let online = App.online.length;
+  if (server && action !== 'start') online = await api('status', { headers }).then((d) => d.players.online || 0, () => 0);
   let body = {};
   if (action !== 'start') {
     const picker = countdownPicker(online > 0);
     const res = await confirmAction({
-      title: action === 'stop' ? 'Stop the server?' : 'Restart the server?',
+      title: `${action === 'stop' ? 'Stop' : 'Restart'} ${server ? server.name : 'the server'}?`,
       message: online ? `${online} player${online === 1 ? ' is' : 's are'} online and will be disconnected.` : 'Nobody is online right now.',
       confirmLabel: action === 'stop' ? 'Stop server' : 'Restart', danger: action === 'stop', extra: picker.node,
     });
     if (!res) return;
     body = { countdown: picker.get() };
   }
-  const b = $(`${action}-btn`);
-  await withLoading(b, async () => {
+  await withLoading(button, async () => {
     try {
-      const r = await api(`server/${action}`, { method: 'POST', body });
+      const r = await api(`server/${action}`, { method: 'POST', body, headers });
       tell(r.countdown ? `Players have been warned. The server will ${action} in ${fmtDuration(r.countdown)}.` :
         action === 'start' ? 'Starting. Modded servers can take a few minutes to load.' : `Server ${action} requested.`, false, { title: 'Server', icon: 'refresh' });
     } catch (err) { tell(err.message, true); }

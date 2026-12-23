@@ -366,6 +366,9 @@ cat > "$TEMPLATE_DIR/my-$HELPER.xml" <<EOF
   <Config Name="New servers folder (host path)" Target="SERVERS_HOST_DIR" Default="" Mode="" Description="Folder new servers are created in. Must match Blockwarden's /servers path." Type="Variable" Display="advanced" Required="false" Mask="false">$(xml "$SERVERS_DIR")</Config>
   <Config Name="Network for new servers" Target="MC_NETWORK" Default="blockwarden" Mode="" Description="Docker network new servers join (Blockwarden must be on it too)." Type="Variable" Display="advanced" Required="false" Mask="false">$(xml "$BW_NET")</Config>
   <Config Name="Game ports for new servers" Target="PORT_RANGE" Default="25566-25600" Mode="" Description="Ports new servers may use." Type="Variable" Display="advanced" Required="false" Mask="false">$(xml "$PORT_RANGE")</Config>
+  <Config Name="Unraid templates" Target="/unraid-templates" Default="" Mode="rw" Description="Lets servers made in Blockwarden have an Edit page in the Docker tab." Type="Path" Display="advanced" Required="false" Mask="false">$(xml "$TEMPLATE_DIR")</Config>
+  <Config Name="Unraid templates (inside)" Target="UNRAID_TEMPLATES" Default="" Mode="" Description="Don't change." Type="Variable" Display="advanced-hide" Required="false" Mask="false">/unraid-templates</Config>
+  <Config Name="Icon for new servers" Target="UNRAID_ICON" Default="" Mode="" Description="Set by install.sh." Type="Variable" Display="advanced-hide" Required="false" Mask="false">$(xml "$PORTAL_ICON_URL")</Config>
   <Config Name="Docker socket" Target="/var/run/docker.sock" Default="/var/run/docker.sock" Mode="rw" Description="Needed to start/stop the Minecraft container." Type="Path" Display="advanced" Required="true" Mask="false">/var/run/docker.sock</Config>
   <Config Name="Helper socket folder" Target="/run/blockwarden" Default="" Mode="rw" Description="Private link to Blockwarden. Must match Blockwarden's setting." Type="Path" Display="advanced" Required="true" Mask="false">$(xml "$RUN_DIR")</Config>
   <Config Name="Socket path" Target="AGENT_SOCKET" Default="/run/blockwarden/agent.sock" Mode="" Description="Don't change." Type="Variable" Display="advanced-hide" Required="true" Mask="false">/run/blockwarden/agent.sock</Config>
@@ -432,6 +435,7 @@ docker run -d --name "$HELPER" --restart unless-stopped --network none \
   -e MC_CONTAINER="$MC_CONTAINER" -e AGENT_SOCKET=/run/blockwarden/agent.sock -e SOCKET_OWNER="$FILE_OWNER" -e AGENT_TOKEN="$TOKEN" \
   -e PORTAL_CONTAINER="$PORTAL" -e HELPER_CONTAINER="$HELPER" \
   -e SERVERS_HOST_DIR="$SERVERS_DIR" -e MC_NETWORK="$BW_NET" -e PORT_RANGE="$PORT_RANGE" \
+  -v "$TEMPLATE_DIR:/unraid-templates" -e UNRAID_TEMPLATES=/unraid-templates -e UNRAID_ICON="$PORTAL_ICON_URL" \
   $HELPER_EXTRA \
   "blockwarden-helper:$VERSION" >/dev/null
 

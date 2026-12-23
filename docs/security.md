@@ -17,6 +17,8 @@ with systemd). To keep that power narrow it:
 - controls only an existing server named when it starts, and servers it created itself (Docker
   containers it labelled and named `bw-mc-…`, `blockwarden-mc@…` services, or its own Java
   processes); any other name is refused
+- on Unraid, also sees the folder with the Docker tab's templates, to give its servers an Edit page. Templates hold
+  passwords in plain text, as Unraid's always do
 - creates servers from a fixed recipe it checks itself, not from what it's sent: with Docker, the
   itzg image with a Java tag, the servers folder as `/data`, one game port from `PORT_RANGE`, a
   memory limit, a short list of allowed settings, no extra privileges or capabilities; with
