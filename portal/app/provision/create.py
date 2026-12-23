@@ -14,7 +14,7 @@ from .download import DownloadError
 log = logging.getLogger("blockwarden.create")
 GAMEMODES = {"survival", "creative", "adventure", "spectator"}
 DIFFICULTIES = {"peaceful", "easy", "normal", "hard"}
-SOURCES = {"type", "modrinth", "curseforge", "upload", "folder"}
+SOURCES = {"type", "modrinth", "curseforge", "ftb", "upload", "folder"}
 _running = {}
 
 
@@ -97,6 +97,11 @@ def clean_request(req, info):
             raise CreateError("Pick a modpack version.")
         if not db.get_setting("curseforge_key"):
             raise CreateError("Add your CurseForge API key first.")
+    elif src["kind"] == "ftb":
+        if not str(src.get("pack_id", "")).isdigit() or not str(src.get("version_id", "")).isdigit():
+            raise CreateError("Pick a modpack version.")
+        if info["control"] != "docker":
+            raise CreateError("Feed The Beast packs need the Docker install of Blockwarden. Here, upload the pack's server files instead.")
     elif src["kind"] == "upload" and not uploads.find_upload(src.get("upload_id")):
         raise CreateError("The uploaded file has gone. Upload it again.")
     elif src["kind"] == "folder":
@@ -198,6 +203,11 @@ async def _source_info(src):
         files = await modpacks.cf_pack_files(key, src["mod_id"])
         f = next((x for x in files if str(x["id"]) == str(src["file_id"])), None)
         return {"mc": (f or {}).get("mc"), "loader": (f or {}).get("loader") or "forge", "loader_version": None}
+    if src["kind"] == "ftb":
+        v = next((v for v in await modpacks.ftb_versions(src["pack_id"]) if str(v["id"]) == str(src["version_id"])), None)
+        if not v:
+            raise CreateError("Feed The Beast doesn't list that version any more.")
+        return v
     return {"mc": None, "loader": None, "loader_version": None}
 
 
@@ -244,6 +254,8 @@ async def _docker(r, info, say):
         env.update({"TYPE": "AUTO_CURSEFORGE", "CF_API_KEY": db.get_setting("curseforge_key"), "CF_SLUG": p.get("slug", ""),
                     "CF_FILE_ID": str(src["file_id"])})
         _cf_downloads(folder, env)
+    elif src["kind"] == "ftb":
+        env.update({"TYPE": "FTBA", "FTB_MODPACK_ID": str(src["pack_id"]), "FTB_MODPACK_VERSION_ID": str(src["version_id"])})
     elif src["kind"] == "upload":
         up = uploads.find_upload(src["upload_id"])
         about = uploads.describe(up)
@@ -288,7 +300,7 @@ async def _docker(r, info, say):
         env["MODRINTH_PROJECTS"] = ",".join(f"{s}?" for s in r["starters"])   # "?": skip one with no matching version
         env["MODRINTH_DOWNLOAD_DEPENDENCIES"] = "required"
     mc = si.get("mc")
-    jv = await catalog.java_for(mc) if mc else 21
+    jv = si.get("java") or (await catalog.java_for(mc) if mc else 21)
     jv = min((j for j in (8, 11, 17, 21, 25) if j >= jv), default=25)
     if env["TYPE"] == "AUTO_CURSEFORGE" and jv < 17 and "CF_API_KEY" not in env:
         raise CreateError(f"Packs for Minecraft {mc} need your own free CurseForge API key. Add it on the All servers page, then try again.")

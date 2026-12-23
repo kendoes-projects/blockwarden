@@ -11,6 +11,9 @@
   and mods' older picture folders. Items without a picture show their name neatly. Health shows the player's real maximum.
 - **Faster, above all after a restart**: mod files are only read again when they change, the map shows the last picture while it draws a
   new one, and slow background work runs at low priority in its own process, so it no longer competes with pages or Minecraft.
+- **Feed The Beast modpacks**: search and install them like Modrinth and CurseForge ones, no key needed (Docker installs).
+- **Server folders from other launchers**: uploads made by ATLauncher or downloaded from Technic are recognised by their Forge or Fabric jar,
+  and a Prism or MultiMC instance gets instructions for exporting it the right way.
 - **Resources for every server** on the All servers page: CPU, memory, disk and players, with a total. The new Resources button changes CPU
   cores, priority and automatic restart straight away, and the memory for Minecraft with a restart. (Docker servers only.)
 - **Edit servers in Unraid**: servers made by Blockwarden get an Edit page in Unraid's Docker tab, with their own icon. Older ones get it

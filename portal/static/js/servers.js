@@ -298,6 +298,10 @@
     segmented('data-src', src);
     $$('[data-pane]').forEach((p) => { p.hidden = p.dataset.pane !== src; });
     if (src === 'modrinth' && !$('ns-mr-list').children.length) searchModrinth();
+    if (src === 'ftb') {
+      $('ns-ftb-nodocker').hidden = W.info?.control === 'docker';
+      if (!$('ns-ftb-list').children.length) searchFtb();
+    }
     if (src === 'curseforge') {
       const has = W.info?.curseforge_key;
       $('ns-cf-nokey').hidden = !!has; $('ns-cf-search').hidden = !has;
@@ -370,14 +374,17 @@
     return li;
   }
 
-  async function searchModrinth() {
-    const list = $('ns-mr-list');
+  async function searchPacks(id, path, onPick) {
+    const list = $(`ns-${id}-list`);
     list.replaceChildren(el('li', 'empty', 'Searching…'));
     try {
-      const r = await api(`servers/new/modrinth?q=${encodeURIComponent($('ns-mr-q').value.trim())}`);
-      list.replaceChildren(...(r.results.length ? r.results.map((p) => packItem(p, pickModrinth)) : [el('li', 'empty', 'Nothing found.')]));
+      const r = await api(`servers/new/${path}?q=${encodeURIComponent($(`ns-${id}-q`).value.trim())}`);
+      list.replaceChildren(...(r.results.length ? r.results.map((p) => packItem(p, onPick)) : [el('li', 'empty', 'Nothing found.')]));
     } catch (e) { list.replaceChildren(el('li', 'empty', e.message)); }
   }
+  const searchModrinth = () => searchPacks('mr', 'modrinth', pickModrinth);
+  const searchCurseforge = () => searchPacks('cf', 'curseforge', pickCurseforge);
+  const searchFtb = () => searchPacks('ftb', 'ftb', pickFtb);
 
   async function pickModrinth(p, b) {
     W.mrPack = p; $$('.pack', $('ns-mr-list')).forEach((x) => x.classList.toggle('picked', x === b));
@@ -390,13 +397,24 @@
     summary();
   }
 
-  async function searchCurseforge() {
-    const list = $('ns-cf-list');
-    list.replaceChildren(el('li', 'empty', 'Searching…'));
+  async function pickFtb(p, b) {
+    W.ftbPack = p; W.ftbVersions = []; $$('.pack', $('ns-ftb-list')).forEach((x) => x.classList.toggle('picked', x === b));
+    const sel = $('ns-ftb-ver'); $('ns-ftb-ver-field').hidden = false;
+    sel.replaceChildren(new Option('Loading…', ''));
     try {
-      const r = await api(`servers/new/curseforge?q=${encodeURIComponent($('ns-cf-q').value.trim())}`);
-      list.replaceChildren(...(r.results.length ? r.results.map((p) => packItem(p, pickCurseforge)) : [el('li', 'empty', 'Nothing found.')]));
-    } catch (e) { list.replaceChildren(el('li', 'empty', e.message)); }
+      const r = await api(`servers/new/ftb/${p.id}`);
+      if (W.ftbPack !== p) return;      // another pack was picked while this was loading
+      W.ftbVersions = r.versions;
+      sel.replaceChildren(...r.versions.map((v) => new Option([v.name + (v.type && v.type !== 'release' ? ` (${v.type})` : ''), v.mc && `Minecraft ${v.mc}`, v.loader && cap(v.loader)].filter(Boolean).join(' · '), v.id)));
+      const steady = r.versions.find((v) => v.type === 'release'); if (steady) sel.value = steady.id;
+      if (!$('ns-name').value.trim()) $('ns-name').value = p.title.slice(0, 48);
+      ftbMemory();
+    } catch (e) { sel.replaceChildren(new Option(e.message, '')); }
+    summary();
+  }
+  function ftbMemory() {
+    const v = (W.ftbVersions || []).find((x) => String(x.id) === $('ns-ftb-ver').value);
+    if (v?.memory_mb) { $('ns-mem').value = v.memory_mb; memOut(); }
   }
 
   async function pickCurseforge(p, b) {
@@ -480,6 +498,7 @@
       what = `${l?.label || ''} ${$('ns-mc').value || ''}${!$('ns-lv-field').hidden && $('ns-lv').value ? ` (${$('ns-lv').value})` : ''}`;
     } else if (W.src === 'modrinth') what = W.mrPack ? `${W.mrPack.title} from Modrinth` : 'a Modrinth pack (pick one)';
     else if (W.src === 'curseforge') what = W.cfPack ? `${W.cfPack.title} from CurseForge` : 'a CurseForge pack (pick one)';
+    else if (W.src === 'ftb') what = W.ftbPack ? `${W.ftbPack.title} from Feed The Beast` : 'a Feed The Beast pack (pick one)';
     else if (W.src === 'folder') what = $('ns-folder').value ? `the folder ${$('ns-folder').value}` : 'an existing folder (pick one)';
     else what = W.upload ? W.upload.name : 'your files (upload them)';
     const name = $('ns-name').value.trim() || 'Your server';
@@ -491,6 +510,7 @@
     if (W.src === 'type') Object.assign(src, { loader: W.loader, mc: $('ns-mc').value, loader_version: $('ns-lv-field').hidden ? null : $('ns-lv').value || null });
     if (W.src === 'modrinth') src.version_id = $('ns-mr-ver').value;
     if (W.src === 'curseforge') Object.assign(src, { mod_id: W.cfPack?.id, file_id: $('ns-cf-ver').value });
+    if (W.src === 'ftb') Object.assign(src, { pack_id: W.ftbPack?.id, version_id: $('ns-ftb-ver').value });
     if (W.src === 'upload') src.upload_id = W.upload?.id;
     if (W.src === 'folder') src.folder = $('ns-folder').value;
     return {
@@ -513,6 +533,7 @@
     if (!req.name) { $('ns-error').textContent = 'Give the server a name.'; $('ns-name').focus(); return; }
     if (W.src === 'modrinth' && !req.source.version_id) { $('ns-error').textContent = 'Pick a Modrinth pack and version.'; return; }
     if (W.src === 'curseforge' && !(req.source.mod_id && req.source.file_id)) { $('ns-error').textContent = 'Pick a CurseForge pack and version.'; return; }
+    if (W.src === 'ftb' && !(req.source.pack_id && req.source.version_id)) { $('ns-error').textContent = 'Pick a Feed The Beast pack and version.'; return; }
     if (W.src === 'upload' && !req.source.upload_id) { $('ns-error').textContent = 'Upload the server files first.'; return; }
     if (W.src === 'folder' && !req.source.folder) { $('ns-error').textContent = 'Pick a server folder.'; return; }
     if (W.src !== 'folder' && W.world === 'upload' && !req.world_upload) { $('ns-error').textContent = 'Upload the world first, or pick “New world”.'; return; }
@@ -574,6 +595,9 @@
       $('ns-folder').addEventListener('change', summary);
       $('ns-mr-go').addEventListener('click', searchModrinth);
       $('ns-mr-q').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); searchModrinth(); } });
+      $('ns-ftb-go').addEventListener('click', searchFtb);
+      $('ns-ftb-q').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); searchFtb(); } });
+      $('ns-ftb-ver').addEventListener('change', () => { ftbMemory(); summary(); });
       $('ns-cf-go').addEventListener('click', searchCurseforge);
       $('ns-cf-q').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); searchCurseforge(); } });
       $('ns-cf-ver').addEventListener('change', () => { cfNote(); summary(); });

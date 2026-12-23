@@ -2,7 +2,7 @@
 from fastapi import Request
 
 CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
-       "img-src 'self' data: https://mc-heads.net https://cdn.modrinth.com https://media.forgecdn.net; connect-src 'self'; "
+       "img-src 'self' data: https://mc-heads.net https://cdn.modrinth.com https://media.forgecdn.net https://cdn.feed-the-beast.com; connect-src 'self'; "
        "font-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
 
 

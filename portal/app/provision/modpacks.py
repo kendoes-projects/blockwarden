@@ -1,9 +1,10 @@
-"""Modpacks from Modrinth (.mrpack) and CurseForge (server packs), and starter mods/plugins."""
+"""Modpacks from Modrinth (.mrpack), CurseForge (server packs) and Feed The Beast, and starter mods/plugins."""
 import asyncio
 import json
 import re
 import zipfile
 from pathlib import Path
+from urllib.parse import quote
 
 import httpx
 
@@ -13,6 +14,7 @@ from .download import DownloadError, extract_zip, fetch, safe_member, single_top
 
 MODRINTH = config.MODRINTH_API
 CURSEFORGE = "https://api.curseforge.com/v1"
+FTB = "https://api.feed-the-beast.com/v1/modpacks/public/modpack"
 CF_MINECRAFT, CF_MODPACKS = 432, 4471
 # Hosts a .mrpack may download from (Modrinth's own list for its modpack format)
 MRPACK_HOSTS = {"cdn.modrinth.com", "github.com", "raw.githubusercontent.com", "gitlab.com"}
@@ -215,6 +217,45 @@ async def cf_install_server_pack(key, mod_id, file_id, folder: Path, log):
     zip_path.unlink(missing_ok=True)
     return {"mc": _mc_of(f.get("gameVersions")), "loader": _cf_loader(f.get("gameVersions")) or "forge",
             "name": mod.get("name", ""), "slug": mod.get("slug")}
+
+
+# ---------------------------------------------------------------- Feed The Beast (no key needed)
+async def ftb_search(query, limit=12):
+    link = re.fullmatch(r"(?:.*/modpacks?/)?(\d{1,6})(?:[-/?].*)?", query.strip())     # a pack's number, or its page on feed-the-beast.com
+    if link:
+        ids = [int(link[1])]
+    else:
+        path = f"/search/{limit}?term={quote(query.strip())}" if query.strip() else f"/popular/installs/{limit}"
+        ids = (await catalog.get_json(FTB + path)).get("packs") or []
+    packs = await asyncio.gather(*(catalog.get_json(f"{FTB}/{int(i)}", ttl=3600) for i in ids[:limit]), return_exceptions=True)
+    failed = [p for p in packs if isinstance(p, Exception)]
+    if packs and len(failed) == len(packs):
+        raise failed[0]
+    out = []
+    for p in packs:
+        if isinstance(p, Exception) or p.get("status") != "success" or p.get("private") or not p.get("versions"):
+            continue
+        art = next((a.get("url") for a in p.get("art") or [] if a.get("type") == "square"), None)
+        newest = _ftb_version(p["versions"][-1])
+        out.append({"id": p["id"], "title": p.get("name"), "description": (p.get("synopsis") or "")[:200], "icon": art,
+                    "downloads": p.get("installs", 0), "versions": [newest["mc"]] if newest["mc"] else []})
+    return out
+
+
+def _ftb_version(v):
+    target = {t.get("type"): t for t in v.get("targets") or []}
+    java = re.match(r"\d+", str((target.get("runtime") or {}).get("version") or ""))
+    specs = v.get("specs") or {}
+    return {"id": v["id"], "name": v.get("name"), "type": str(v.get("type") or "").lower(), "mc": (target.get("game") or {}).get("version"),
+            "loader": str((target.get("modloader") or {}).get("name") or "").lower() or None,
+            "java": int(java[0]) if java else None, "memory_mb": specs.get("recommended") or specs.get("minimum")}
+
+
+async def ftb_versions(pack_id):
+    p = await catalog.get_json(f"{FTB}/{int(pack_id)}", ttl=3600)
+    if p.get("status") != "success":
+        raise catalog.CatalogError("Feed The Beast doesn't list that pack.")
+    return [_ftb_version(v) for v in reversed(p.get("versions") or []) if not v.get("private")]
 
 
 # ---------------------------------------------------------------- starter mods/plugins (native installs)

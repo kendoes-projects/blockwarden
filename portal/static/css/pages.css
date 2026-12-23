@@ -864,3 +864,6 @@ body.no-server .sb-actions { display: none !important; }
 .ns-lede, .servers-intro .muted-note { padding: 10px 14px; background: var(--surface); color: var(--text-2); border: 3px solid var(--outline); }
 .servers-intro .muted-note { flex: 1 1 320px; }
 body[data-view="servers"] :is(.sb-state, .sb-actions, .top-status), body[data-view="new-server"] :is(.sb-state, .sb-actions, .top-status) { display: none !important; }
+.ns-launchers { margin-top: 12px; font-size: 14px; color: var(--text-2); }
+.ns-launchers summary { cursor: pointer; font-weight: 600; min-height: 32px; }
+.ns-launchers ul { margin: 4px 0 0; padding-left: 20px; display: grid; gap: 6px; }

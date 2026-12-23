@@ -709,6 +709,7 @@
                   <button type="button" role="radio" data-src="type" aria-checked="true">Server type</button>
                   <button type="button" role="radio" data-src="modrinth" aria-checked="false">Modrinth pack</button>
                   <button type="button" role="radio" data-src="curseforge" aria-checked="false">CurseForge pack</button>
+                  <button type="button" role="radio" data-src="ftb" aria-checked="false">FTB pack</button>
                   <button type="button" role="radio" data-src="upload" aria-checked="false">Upload a pack or files</button>
                   <button type="button" role="radio" data-src="folder" aria-checked="false">Existing folder</button>
                 </div>
@@ -736,6 +737,13 @@
                   <p class="muted-note" id="ns-cf-note"></p>
                 </div>
 
+                <div class="ns-pane" data-pane="ftb" hidden>
+                  <p class="muted-note" id="ns-ftb-nodocker" hidden>Installing Feed The Beast packs needs the Docker install of Blockwarden. Here, upload the pack's server files instead.</p>
+                  <div class="ns-search"><input class="input" id="ns-ftb-q" type="search" placeholder="Search Feed The Beast modpacks" aria-label="Search Feed The Beast modpacks"><button class="btn btn-secondary" type="button" id="ns-ftb-go"><svg class="ico"><use href="#i-search"/></svg><span>Search</span></button></div>
+                  <ul class="pack-list" id="ns-ftb-list"></ul>
+                  <label class="field" id="ns-ftb-ver-field" hidden><span>Version</span><select class="input select" id="ns-ftb-ver"></select></label>
+                </div>
+
                 <div class="ns-pane" data-pane="folder" hidden>
                   <label class="field"><span>Server folder</span><select class="input select" id="ns-folder"></select></label>
                   <p class="muted-note">Copy your old server folder into the new-servers folder first, then pick it here. A copy is made, so the original isn't changed. Its world, mods, ops and server.properties are kept.</p>
@@ -744,6 +752,14 @@
                 <div class="ns-pane" data-pane="upload" hidden>
                   <label class="dropzone" for="ns-up-file" id="ns-up-drop"><svg class="ico"><use href="#i-upload"/></svg><span><strong>A CurseForge pack (.zip), a Modrinth pack (.mrpack) or a server folder (.zip)</strong><small id="ns-up-state">The pack's normal download from CurseForge works, and so does a server you're moving here</small></span></label>
                   <input type="file" id="ns-up-file" accept=".zip,.mrpack" hidden>
+                  <details class="ns-launchers"><summary>From another launcher?</summary>
+                    <ul>
+                      <li><strong>ATLauncher:</strong> press <em>Create Server</em> on the pack, then zip the folder it makes in <em>servers</em>.</li>
+                      <li><strong>Technic:</strong> use <em>Server Download</em> on the pack's page at technicpack.net. Packs older than Minecraft 1.5 may not work.</li>
+                      <li><strong>Prism Launcher:</strong> right-click the instance, <em>Export</em>, then Modrinth or CurseForge.</li>
+                      <li><strong>Anything else:</strong> look for a “server pack” or “server files” download and upload that zip.</li>
+                    </ul>
+                  </details>
                 </div>
               </div>
             </article>

@@ -76,6 +76,9 @@ def describe(path: Path):
             pack = read_cf_pack(z)
     except zipfile.BadZipFile:
         raise DownloadError("That isn't a zip file.") from None
+    if any(n.rsplit("/", 1)[-1] == "mmc-pack.json" for n in names):
+        raise DownloadError("That's a Prism Launcher or MultiMC instance, which only holds the player's side. In Prism, right-click the "
+                            "instance, choose Export, then Modrinth or CurseForge, and upload that file.")
     if "modrinth.index.json" in names:
         return {"kind": "mrpack", "worlds": [], "files": len(names)}
     if pack:

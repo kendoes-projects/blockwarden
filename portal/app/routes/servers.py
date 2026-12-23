@@ -170,6 +170,16 @@ async def cf_files(mod_id: int, user=Depends(require("servers"))):
     return {"files": await _catalog(modpacks.cf_pack_files(db.get_setting("curseforge_key"), mod_id))}
 
 
+@router.get("/api/servers/new/ftb")
+async def ftb_search(q: str = "", user=Depends(require("servers"))):
+    return {"results": await _catalog(modpacks.ftb_search(q[:100]))}
+
+
+@router.get("/api/servers/new/ftb/{pack_id}")
+async def ftb_versions(pack_id: int, user=Depends(require("servers"))):
+    return {"versions": await _catalog(modpacks.ftb_versions(pack_id))}
+
+
 @router.put("/api/servers/settings/curseforge")
 async def set_cf_key(request: Request, user=Depends(require("servers"))):
     key = str((await request.json()).get("key") or "").strip()

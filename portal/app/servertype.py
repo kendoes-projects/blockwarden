@@ -62,6 +62,20 @@ def neoforge_mc(v):
     return f"1.{parts[0]}" + (f".{parts[1]}" if parts[1] != "0" else "")
 
 
+# Server jars that say what they are in their name: older Forge, and the folders ATLauncher, Technic and Fabric hand out
+_JAR_NAMES = (("forge", re.compile(r"(?:minecraft)?forge-(?:universal-)?(?P<mc>1\.\d+(?:\.\d+)?)-(?P<lv>\d+(?:\.\d+)+)(?:-.*)?\.jar", re.I)),
+              ("fabric", re.compile(r"fabric-server-mc\.(?P<mc>[\d.]+)-loader\.(?P<lv>[\d.]+)-.*\.jar", re.I)))
+
+
+def _from_jar_name(root: Path):
+    for p in sorted(root.glob("*.jar")):
+        for name, pattern in _JAR_NAMES:
+            m = pattern.fullmatch(p.name)
+            if m:
+                return {"loader": name, "mc_version": m["mc"], "loader_version": m["lv"], "how": p.name}
+    return None
+
+
 def detect(root: Path):
     """Best guess from the files. Returns {loader, mc_version, loader_version, how}."""
     libs = root / "libraries"
@@ -91,6 +105,9 @@ def detect(root: Path):
             # .fabric/server/<mc>/... is written by the Fabric server launcher
             mc = next((v for v in reversed(_versions_in(root / ".fabric" / "server")) if MC_VERSION_RE.match(v)), None)
         return {"loader": "fabric", "mc_version": mc, "loader_version": fl[-1] if fl else None, "how": "fabric-loader"}
+    named = _from_jar_name(root)
+    if named:
+        return named
     # Paper and its forks write version_history.json: {"currentVersion": "git-Paper-196 (MC: 1.20.4)"}
     vh = root / "version_history.json"
     if vh.exists():

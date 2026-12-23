@@ -11,8 +11,8 @@ Windows, Linux and Docker (including Unraid), and one Blockwarden can look after
 
 ## What it does
 
-**Set up servers for you.** Pick a server type and Minecraft version, a Modrinth or CurseForge
-modpack, or upload your own files. Bring an existing world if you like, tick a few starter mods or
+**Set up servers for you.** Pick a server type and Minecraft version, a Modrinth, CurseForge or
+Feed The Beast modpack, or upload your own files. Bring an existing world if you like, tick a few starter mods or
 plugins, and Blockwarden downloads everything (the right Java included), writes the settings and
 starts it, showing its progress as it goes. Add as many servers as you like and switch between them.
 
