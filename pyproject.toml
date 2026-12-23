@@ -4,6 +4,7 @@ version = "0.9.0"
 description = "A self-hosted web panel for running a Minecraft server: control, players, mods and plugins, backups, maps and health."
 license = "MIT"
 requires-python = ">=3.11"
+# The packages it needs are pinned in portal/requirements.txt.
 
 [tool.ruff]
 line-length = 140
