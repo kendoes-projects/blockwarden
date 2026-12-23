@@ -158,8 +158,7 @@
 .profile-two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .inv { display: flex; gap: 10px; align-items: flex-start; padding: 10px; background: #c6c6c6; border: 2px solid #000; box-shadow: inset 2px 2px 0 #fff, inset -2px -2px 0 #555; width: fit-content; max-width: 100%; overflow-x: auto; }
 .inv-main { display: grid; grid-template-columns: repeat(9, 52px); gap: 3px; }
-.slot-name { position: absolute; inset: 4px 4px 12px; font-size: 9.5px; line-height: 1.05; color: #fff; text-shadow: 1px 1px 0 #3f3f3f; overflow: hidden; font-weight: 600; word-break: break-word; }
-.slot-ns { position: absolute; left: 4px; bottom: 2px; font-size: 8px; color: #e0e0ff; text-shadow: 1px 1px 0 #333; }
+.slot-name { position: absolute; inset: 3px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; max-height: 3.3em; font-size: 9px; line-height: 1.1; color: #fff; text-shadow: 1px 1px 0 #3f3f3f; overflow: hidden; font-weight: 600; overflow-wrap: anywhere; hyphens: auto; }
 .slot-count { position: absolute; right: 3px; bottom: 1px; font-family: var(--font-pixel); font-size: 14px; color: #fff; text-shadow: 2px 2px 0 #3f3f3f; }
 .slot.enchanted { background: linear-gradient(135deg, #8b8b8b, #9e7bd8 50%, #8b8b8b); }
 .sheet-body .inv-main { width: fit-content; padding: 6px; background: #c6c6c6; border: 2px solid #000; }
@@ -269,7 +268,8 @@
   .console-card .card-tools { width: 100%; flex-wrap: wrap; }
 }
 .slot-img { position: absolute; inset: 6px; width: calc(100% - 12px); height: calc(100% - 12px); object-fit: contain; image-rendering: pixelated; pointer-events: none; filter: drop-shadow(1px 1px 0 rgba(0,0,0,.35)); }
-.slot.has-img .slot-name, .slot.has-img .slot-ns { display: none; }
+.slot.has-img .slot-name { display: none; }
+.slot.filled:not(.has-img) { background: #55585c; } /* no picture: the name needs a dark tile */
 .slot.has-img .slot-count { z-index: 1; }
 .slot.has-img.enchanted { background: #8b8b8b; }
 .slot.has-img.enchanted .slot-img { filter: drop-shadow(0 0 3px #c58cff) drop-shadow(1px 1px 0 rgba(0,0,0,.35)); }

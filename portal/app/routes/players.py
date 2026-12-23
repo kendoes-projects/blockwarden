@@ -4,7 +4,7 @@ import time
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 
-from .. import db, icons, mcfiles, names
+from .. import db, icons, mcfiles, names, region
 from ..auth import current_user, require
 from ..common import body_str, check_name, server_running
 from ..monitor import rt
@@ -65,7 +65,8 @@ async def player_detail(name: str, user=Depends(require("tab_players"))):
     history = db.q("SELECT ts, actor, action, reason FROM modlog WHERE target=? COLLATE NOCASE AND action LIKE 'player.%' ORDER BY ts DESC LIMIT 50", (row["name"],))
     item_icons, item_names, item_blocks = {}, {}, []
     if inv:
-        ids = {i.get("id") for i in (inv.get("inventory") or []) + (inv.get("ender_chest") or []) if isinstance(i, dict) and i.get("id")}
+        inv["dimension"] = region.dim_label(inv["dimension"])
+        ids = {i.get("key") for i in (inv.get("inventory") or []) + (inv.get("ender_chest") or []) if isinstance(i, dict) and i.get("key")}
         try:
             item_icons = await asyncio.to_thread(icons.icons_for, sorted(ids))
         except Exception:  # noqa: BLE001 - pictures are a nice-to-have

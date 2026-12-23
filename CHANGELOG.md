@@ -5,6 +5,10 @@
 - **Existing folder**: remake a server from an old server folder. It is copied; world, mods and settings are kept.
 - Fixed servers made from a folder or pack being given Paper's LuckPerms and Chunky, which left Forge 1.12.2 servers restarting
   forever. A starter with no version for your server is now skipped.
+- **World map for Minecraft 1.8 to 1.17 servers**, which was empty before, with the extra worlds mods add (`DIM7` and so on). Find items
+  now looks in chests on those servers too.
+- **Item pictures and names on 1.12 and older servers**: numbered items (dyes, planks, Thermal and Immersive Engineering parts), old names
+  and mods' older picture folders. Items without a picture show their name neatly. Health shows the player's real maximum.
 - **Edit servers in Unraid**: servers made by Blockwarden get an Edit page in Unraid's Docker tab, with their own icon. Older ones get it
   the next time you restart them from Blockwarden. A port changed there shows up in Blockwarden too.
 - **Start, Restart and Stop for every server** on the All servers page, without switching to it first.

@@ -31,6 +31,10 @@ def _db():
         CREATE INDEX IF NOT EXISTS items_item ON items(item);
         CREATE TABLE IF NOT EXISTS sources (src TEXT PRIMARY KEY, mtime REAL);
     """)
+    if con.execute("PRAGMA user_version").fetchone()[0] < 2:   # 2: chests in worlds from before 1.18 are read too
+        con.execute("DELETE FROM sources")
+        con.execute("PRAGMA user_version=2")
+        con.commit()
     return con
 
 
@@ -83,27 +87,25 @@ def _walk_items(node, depth=0, inside=None):
 def _region_rows(src, dim, path, kind):
     """Rows for one region file, generated one chunk at a time."""
     for _, _, chunk in region.iter_chunks(path, _BE_SKIP if kind == "region" else frozenset()):
-        if kind == "region":
-            for be in chunk.get("block_entities") or []:
-                if not isinstance(be, dict):
-                    continue
-                container = str(be.get("id", "container"))
-                x, y, z = be.get("x"), be.get("y"), be.get("z")
-                body = {k: v for k, v in be.items() if k not in ("id", "x", "y", "z")}
-                for item_id, count, name, inside in _walk_items(body):
-                    yield (src, item_id, name, count, "container", container, inside, dim, x, y, z, None)
-        else:
-            for ent in chunk.get("Entities") or []:
-                if not isinstance(ent, dict) or str(ent.get("id", "")) == "minecraft:player":
-                    continue
-                p = ent.get("Pos") or [0, 0, 0]
-                try:
-                    x, y, z = (int(float(c)) for c in p[:3])
-                except (TypeError, ValueError):
-                    x = y = z = 0
-                body = {k: v for k, v in ent.items() if k in ("Items", "Item", "Inventory", "HandItems", "ArmorItems", "SaddleItem", "DecorItem")}
-                for item_id, count, name, inside in _walk_items(body):
-                    yield (src, item_id, name, count, "entity", str(ent.get("id", "entity")), inside, dim, x, y, z, None)
+        for be in chunk.get("block_entities") or []:
+            if not isinstance(be, dict):
+                continue
+            container = str(be.get("id", "container"))
+            x, y, z = be.get("x"), be.get("y"), be.get("z")
+            body = {k: v for k, v in be.items() if k not in ("id", "x", "y", "z")}
+            for item_id, count, name, inside in _walk_items(body):
+                yield (src, item_id, name, count, "container", container, inside, dim, x, y, z, None)
+        for ent in chunk.get("Entities") or []:   # their own files since 1.17, in the region file before that
+            if not isinstance(ent, dict) or str(ent.get("id", "")) == "minecraft:player":
+                continue
+            p = ent.get("Pos") or [0, 0, 0]
+            try:
+                x, y, z = (int(float(c)) for c in p[:3])
+            except (TypeError, ValueError):
+                x = y = z = 0
+            body = {k: v for k, v in ent.items() if k in ("Items", "Item", "Inventory", "HandItems", "ArmorItems", "SaddleItem", "DecorItem")}
+            for item_id, count, name, inside in _walk_items(body):
+                yield (src, item_id, name, count, "entity", str(ent.get("id", "entity")), inside, dim, x, y, z, None)
 
 
 def _player_rows():
@@ -122,7 +124,7 @@ def _player_rows():
             x, y, z = (int(float(c)) for c in pos[:3])
         except (TypeError, ValueError):
             x = y = z = 0
-        dim = str(data.get("Dimension", "overworld")).replace("minecraft:", "")
+        dim = region.normalize_dim(data.get("Dimension", "overworld"))
         for key, place in (("Inventory", "inventory"), ("EnderItems", "ender chest")):
             for item_id, count, cname, inside in _walk_items(data.get(key) or []):
                 yield ("players", item_id, cname, count, place, None, inside, dim, x, y, z, name)

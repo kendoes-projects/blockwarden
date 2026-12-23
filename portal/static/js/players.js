@@ -78,16 +78,15 @@
   /* ---- profile sheet ---- */
   function statTile(label, value) { const d = el('div', 'tile'); d.append(el('span', '', label), el('strong', '', value)); return d; }
   let itemIcons = {}, itemNames = {}, itemBlocks = new Set();
-  const displayName = (item) => item.name || itemNames[item.id] || itemNames[`minecraft:${item.id}`] || itemName(item.id);
+  const displayName = (item) => item.name || itemNames[item.key] || itemName(item.id);
   const modOf = (id) => { const n = ns(id); return n ? n.replace(/_v?\d+$/, '').replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()) : 'Minecraft'; };
   function slot(item) {
     const s = el('div', `slot${item ? ' filled' : ''}`);
     if (!item) return s;
     const n = el('span', 'slot-name', displayName(item));
     s.append(n);
-    if (ns(item.id)) s.append(el('span', 'slot-ns', ns(item.id)));
     // Real item picture: sent with the profile as tiny inline images, so they appear immediately
-    const pic = itemIcons[item.id] || itemIcons[`minecraft:${item.id}`];
+    const pic = itemIcons[item.key];
     if (pic) {
       const img = new Image();
       img.className = 'slot-img'; img.alt = ''; img.src = pic;
@@ -149,7 +148,7 @@
     if (!list.length) ul.append(empty('Empty.'));
     for (const it of list) {
       const li = el('li', `inv-row${it.enchantments?.length ? ' ench' : ''}`);
-      const pic = itemIcons[it.id] || itemIcons[`minecraft:${it.id}`];
+      const pic = itemIcons[it.key];
       const box = el('span', 'inv-row-icon');
       if (pic) { const img = new Image(); img.src = pic; img.alt = ''; box.append(img); }
       const txt = el('span', 'inv-row-text');
@@ -183,7 +182,7 @@
     const n = String(item.id).split(':').pop();
     if (GEAR_RE.test(n)) return 'gear';
     if (FOOD_RE.test(n)) return 'food';
-    if (itemBlocks.has(item.id) || itemBlocks.has(`minecraft:${item.id}`)) return 'blocks';
+    if (itemBlocks.has(item.key)) return 'blocks';
     return 'other';
   }
   function gridOf(items, from, to, by) {
@@ -214,10 +213,10 @@
     const off = el('div', 'inv2-off'); off.append(ghostSlot(by.get(-106), 'shield', 'Off-hand'), el('small', '', 'Off-hand'));
     const facts = el('dl', 'inv2-facts');
     const fact = (k, v, cls) => { const d = el('div', cls || ''); d.append(el('dt', '', k), el('dd', '', v)); facts.append(d); };
-    if (inv.health != null) fact('Health', `${Math.round(inv.health * 10) / 10} / 20`, 'f-health');
+    if (inv.health != null) fact('Health', `${inv.health}${inv.max_health >= inv.health ? ` / ${inv.max_health}` : ''}`, 'f-health');
     if (inv.xp_level != null) fact('XP level', String(inv.xp_level), 'f-xp');
     if (inv.game_mode) fact('Mode', String(inv.game_mode).replace(/^\w/, (c) => c.toUpperCase()));
-    if (inv.dimension) fact('World', String(inv.dimension).replace(/^minecraft:/, '').replace(/_/g, ' '));
+    if (inv.dimension) fact('World', inv.dimension);
     side.append(off, facts);
     hero.append(armor, fig, side);
 

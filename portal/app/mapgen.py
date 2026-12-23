@@ -1,21 +1,22 @@
 """Live map: top-down terrain tiles rendered from the world's region files.
 
 One tile = one region file = 512 x 512 blocks, one pixel per block, shaded like an in-game map.
-Tiles are cached in CONFIG_DIR/map-tiles and only re-rendered when the region file changes.
+Tiles are cached in CONFIG_DIR/map-tiles-2 and only re-rendered when the region file changes.
 """
 import io
 import logging
 import math
+import shutil
 import threading
 import time
 
 import numpy as np
 
-from . import config, icons, region
+from . import config, icons, legacy, region
 
 log = logging.getLogger("blockwarden")
 
-TILE_DIR = config.CONFIG_DIR / "map-tiles"
+TILE_DIR = config.CONFIG_DIR / "map-tiles-2"   # raise the number when tiles must be drawn again
 _render_lock = threading.Lock()
 _colors = {}
 _SKIP = frozenset({"block_entities", "Entities", "PostProcessing", "structures", "blending_data", "biomes",
@@ -54,10 +55,11 @@ WOOD = {"oak": (162, 130, 78), "spruce": (114, 84, 48), "birch": (196, 179, 123)
         "acacia": (168, 90, 50), "dark_oak": (66, 43, 20), "mangrove": (117, 54, 48), "cherry": (226, 178, 172),
         "bamboo": (193, 173, 80), "crimson": (101, 48, 70), "warped": (43, 104, 99)}
 AIR = {"air", "cave_air", "void_air", "light", "barrier", "structure_void"}
+WATER = {"water", "bubble_column", "seagrass", "tall_seagrass", "kelp", "kelp_plant"}
+FOLIAGE = ("leaves", "grass", "vine", "fern", "bush")
 
 
-def _texture_average(ns, path):
-    png = icons._read(ns, f"textures/block/{path}.png")
+def _picture_average(png):
     if not png:
         return None
     from PIL import Image
@@ -76,6 +78,7 @@ def block_color(name):
     if c is not None:
         return c
     ns, _, path = name.partition(":") if ":" in name else ("minecraft", "", name)
+    path, _, meta = path.partition("#")
     col = None
     if path in AIR:
         col = (0, 0, 0, 0)
@@ -89,9 +92,13 @@ def block_color(name):
                          if path.endswith(("_stairs", "_slab", "_fence", "_fence_gate", "_door", "_trapdoor", "_pressure_plate", "_button", "_sign")) else None,
                          path.replace("_stairs", "").replace("_slab", "").replace("_wall", "")):
                 if cand:
-                    col = _texture_average(ns, cand)
+                    col = _picture_average(icons._texture_png(ns, f"block/{cand}"))
                     if col:
                         break
+            if not col:
+                col = _picture_average(icons._cached(ns, path, int(meta or 0)) or icons._cached(ns, path))
+        if col and max(col) - min(col) < 12 and any(k in path for k in FOLIAGE):
+            col = None   # a grey texture that the game tints green
         if not col:
             col = _guess(path)
     if len(col) == 3:
@@ -107,7 +114,7 @@ def _guess(path):
     for wood, rgb in WOOD.items():
         if path.startswith(wood + "_") and any(k in path for k in ("planks", "log", "wood", "stairs", "slab", "fence", "door", "stem", "hyphae")):
             return rgb
-    for key, rgb in (("leaves", (66, 116, 36)), ("water", (52, 96, 196)), ("ice", (145, 183, 253)), ("snow", (240, 251, 251)),
+    for key, rgb in (("leaves", (66, 116, 36)), ("vine", (72, 120, 40)), ("fern", (90, 140, 58)), ("bush", (90, 140, 58)), ("water", (52, 96, 196)), ("ice", (145, 183, 253)), ("snow", (240, 251, 251)),
                      ("sand", (219, 207, 163)), ("deepslate", (80, 80, 82)), ("stone", (125, 125, 125)), ("ore", (125, 125, 125)),
                      ("brick", (150, 97, 83)), ("dirt", (134, 96, 67)), ("log", (110, 85, 50)), ("planks", (162, 130, 78)),
                      ("grass", (100, 150, 62)), ("flower", (180, 120, 140)), ("tulip", (200, 90, 90)), ("mushroom", (150, 110, 90)),
@@ -119,15 +126,46 @@ def _guess(path):
 
 
 # ---------- section decoding ----------
-def _decode_section(sec):
+def _nibbles(data):
+    a = np.frombuffer(data, dtype=np.uint8)
+    return np.stack((a & 15, a >> 4), axis=1).reshape(-1).astype(np.int32)
+
+
+def _decode_numbered(sec):
+    """1.12 and older: a block number and a data value (0-15) per block."""
+    ids = region.block_ids()
+    state = (np.frombuffer(sec["Blocks"], dtype=np.uint8).astype(np.int32) << 4) | _nibbles(sec["Data"])
+    if sec.get("Add"):
+        state |= _nibbles(sec["Add"]) << 12
+    if sec.get("Palette"):   # JustEnoughIDs. shortcut: written from its source, not tried on a real world
+        pal = np.array(sec["Palette"], dtype=np.int32)
+        state = pal[np.clip(state, 0, len(pal) - 1)]
+    states, idx = np.unique(state, return_inverse=True)
+    pal = []
+    for s in states.tolist():
+        name, meta = ids.get(s >> 4, "unknown:block"), s & 15
+        pal.append("minecraft:" + legacy.modern(name[10:], meta) if name.startswith("minecraft:") else f"{name}#{meta}" if meta else name)
+    return pal, idx.reshape(-1).astype(np.uint16)
+
+
+def _decode_section(sec, version=9999):
+    if sec.get("Blocks"):
+        return _decode_numbered(sec)
+    if "Palette" in sec:   # 1.13 to 1.17
+        sec = {"block_states": {"palette": sec["Palette"], "data": sec.get("BlockStates")}}
     bs = sec.get("block_states") or {}
     pal = [p.get("Name", "minecraft:air") for p in (bs.get("palette") or [])] or ["minecraft:air"]
     data = bs.get("data")
     if not data or len(pal) == 1:
         return pal, np.zeros(4096, dtype=np.uint16)
     bits = max(4, math.ceil(math.log2(len(pal))))
-    per = 64 // bits
     arr = np.array(data, dtype=np.int64).view(np.uint64)
+    if version < 2529:   # before 1.16 the entries run on from one long into the next
+        flat = np.unpackbits(arr.astype("<u8").view(np.uint8), bitorder="little")[:4096 * bits].reshape(4096, bits)
+        idx = (flat @ (1 << np.arange(bits))).astype(np.uint16)
+        np.clip(idx, 0, len(pal) - 1, out=idx)
+        return pal, idx
+    per = 64 // bits
     shifts = (np.arange(per, dtype=np.uint64) * np.uint64(bits))
     vals = (arr[:, None] >> shifts[None, :]) & np.uint64((1 << bits) - 1)
     idx = vals.reshape(-1)[:4096].astype(np.uint16)
@@ -150,7 +188,8 @@ def render_region(dim, rx, rz):
     nether = dim == "the_nether"
     for cx, cz, chunk in region.iter_chunks(path, _SKIP):
         status = str(chunk.get("Status", "full")).replace("minecraft:", "")
-        if status not in ("full", "spawn", "heightmaps", "light", "features", "liquid_carvers"):
+        if status not in ("full", "spawn", "heightmaps", "light", "features", "liquid_carvers",
+                          "postprocessed", "fullchunk", "finalized", "mobs_spawned", "decorated", "lighted"):   # second line: 1.13
             continue
         min_y = int(chunk.get("yPos", -4 if dim == "overworld" else 0)) * 16
         secs = {}
@@ -161,7 +200,7 @@ def render_region(dim, rx, rz):
 
         def get(sy):
             if sy not in decoded:  # noqa: B023 - the closure is used inside this loop iteration
-                decoded[sy] = _decode_section(secs[sy]) if sy in secs else None  # noqa: B023 - the closure is used inside this loop iteration
+                decoded[sy] = _decode_section(secs[sy], chunk.get("DataVersion", 9999)) if sy in secs else None  # noqa: B023 - the closure is used inside this loop iteration
             return decoded[sy]  # noqa: B023 - the closure is used inside this loop iteration
 
         if nether:
@@ -169,11 +208,15 @@ def render_region(dim, rx, rz):
             of = top.copy()
         else:
             hm = region.heightmap(chunk, "WORLD_SURFACE")
-            if hm is None:
-                continue
-            top = np.array(hm, dtype=np.int32) + min_y - 1
-            ofh = region.heightmap(chunk, "OCEAN_FLOOR")
-            of = (np.array(ofh, dtype=np.int32) + min_y - 1) if ofh is not None else top.copy()
+            if hm is None or chunk.get("DataVersion", 9999) < 1952:   # 1.13 saved height maps that were out of date
+                top, of = _open_tops(get, secs, min_y)
+            else:
+                top = np.array(hm, dtype=np.int32) + min_y - 1
+                ofh = region.heightmap(chunk, "OCEAN_FLOOR")
+                of = (np.array(ofh, dtype=np.int32) + min_y - 1) if ofh is not None else top.copy()
+            if dim not in ("overworld", "the_end") and _is_roof(get, int(np.median(top))):
+                top = _nether_tops(get, min_y, int(top.max()))
+                of = top.copy()
         col = np.zeros((256, 4), dtype=np.uint8)
         for sy in np.unique(top >> 4):
             dec = get(int(sy))
@@ -192,13 +235,39 @@ def render_region(dim, rx, rz):
     return rgba, heights
 
 
-def _nether_tops(get, min_y):
+def _open_tops(get, secs, min_y):
+    """Highest block and highest block that isn't water, for chunks saved without a height map."""
+    top, dry = np.full(256, min_y - 1, dtype=np.int32), np.full(256, min_y - 1, dtype=np.int32)
+    for sy in sorted(secs, reverse=True):
+        pal, idx = get(sy)
+        short = [n.split(":")[-1] for n in pal]
+        layers = idx.reshape(16, 256)[::-1]
+        for out, see_through in ((top, AIR), (dry, AIR | WATER)):
+            solid = np.array([n not in see_through for n in short])[layers]
+            hit = solid.any(axis=0) & (out < min_y)
+            out[hit] = sy * 16 + 15 - solid.argmax(axis=0)[hit]
+        if (dry >= min_y).all():
+            break
+    return top, dry
+
+
+def _is_roof(get, y):
+    """A modded world closed off by bedrock, like the Nether: looking straight down would only show the roof."""
+    dec = get(y >> 4)
+    if not dec:
+        return False
+    pal, idx = dec
+    layer = idx[(y & 15) * 256: (y & 15) * 256 + 256]
+    return sum(int((layer == i).sum()) for i, n in enumerate(pal) if n.endswith(":bedrock")) > 200
+
+
+def _nether_tops(get, min_y, start=118):
     """Nether has a bedrock roof, so find the first floor below open air, scanning down from y=118."""
     tops = np.full(256, min_y, dtype=np.int32)
     found = np.zeros(256, dtype=bool)
     seen_air = np.zeros(256, dtype=bool)
     air_cache = {}
-    for y in range(118, min_y, -1):
+    for y in range(start, min_y, -1):
         dec = get(y >> 4)
         if not dec:
             seen_air |= True
@@ -282,7 +351,7 @@ def surface_y(dim, x, z):
     min_y = int(chunk.get("yPos", -4 if dim == "overworld" else 0)) * 16
     if dim == "the_nether":
         return None
-    hm = region.heightmap(chunk, "MOTION_BLOCKING") or region.heightmap(chunk, "WORLD_SURFACE")
+    hm = region.heightmap(chunk, "MOTION_BLOCKING") or region.heightmap(chunk, "WORLD_SURFACE") or chunk.get("HeightMap")
     if not hm:
         return None
     return hm[(z & 15) * 16 + (x & 15)] + min_y
@@ -292,6 +361,7 @@ def warm(dim="overworld", limit=64):
     """Pre-render the most recently changed regions in the background."""
     def run():
         try:
+            shutil.rmtree(config.CONFIG_DIR / "map-tiles", ignore_errors=True)   # tiles from before 1.12 worlds could be drawn
             for r in sorted(regions_info(dim), key=lambda r: -r["modified"])[:limit]:
                 tile(dim, r["x"], r["z"])
                 time.sleep(0.05)

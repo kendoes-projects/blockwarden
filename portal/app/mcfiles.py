@@ -189,9 +189,27 @@ def _item(entry):
             name = nm.get("text") if isinstance(nm, dict) else str(nm)
         except (ValueError, TypeError):
             name = str(disp["Name"])
-    ench = [e.get("id", "").split(":")[-1] + " " + str(e.get("lvl", "")) for e in (tag.get("Enchantments") or [])][:6]
-    return {"slot": entry.get("Slot"), "id": entry.get("id", "?"), "count": entry.get("Count", 1),
+    if tag.get("FluidName") and entry.get("id") == "forge:bucketfilled":   # Forge 1.12: one item for every modded bucket
+        name = name or f"{str(tag['FluidName']).replace('_', ' ').title()} Bucket"
+    meta = entry.get("Damage")   # 1.12 and older: which kind of item it is, or how worn
+    ench = [str(e.get("id", "")).split(":")[-1] + " " + str(e.get("lvl", "")) for e in (tag.get("Enchantments") or [])][:6]
+    item_id = str(entry.get("id", "?"))
+    return {"slot": entry.get("Slot"), "id": item_id, "key": f"{item_id}#{meta}" if meta else item_id, "count": entry.get("Count", 1),
             "name": name, "enchantments": ench, "damage": tag.get("Damage")}
+
+
+def _max_health(data):
+    for a in data.get("attributes") or data.get("Attributes") or []:
+        name = str(a.get("id") or a.get("Name") or "").lower().replace("_", "")
+        if name.endswith("maxhealth"):
+            mods = a.get("modifiers") or a.get("Modifiers") or []
+            add, mul, total = ([float(m.get("amount", m.get("Amount", 0))) for m in mods if m.get("operation", m.get("Operation")) in op]
+                               for op in ((0, "add_value"), (1, "add_multiplied_base"), (2, "add_multiplied_total")))
+            value = (float(a.get("base", a.get("Base", 20))) + sum(add)) * (1 + sum(mul))
+            for t in total:
+                value *= 1 + t
+            return round(value, 1)
+    return 20.0
 
 
 def player_inventory(uuid):
@@ -206,6 +224,7 @@ def player_inventory(uuid):
         "inventory": [_item(e) for e in data.get("Inventory", []) if isinstance(e, dict)],
         "ender_chest": [_item(e) for e in data.get("EnderItems", []) if isinstance(e, dict)],
         "health": round(float(data.get("Health", 0)), 1),
+        "max_health": _max_health(data),
         "food": data.get("foodLevel"),
         "xp_level": data.get("XpLevel"),
         "game_mode": {0: "Survival", 1: "Creative", 2: "Adventure", 3: "Spectator"}.get(data.get("playerGameType"), "?"),

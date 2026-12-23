@@ -148,6 +148,12 @@ def mc_version():
     return info()["mc_version"]
 
 
+def legacy():
+    """1.12 or older: numbered blocks, old item names, different folders in the game and mod files."""
+    v = _vkey(mc_version() or "")
+    return [1] <= v < [1, 13]
+
+
 def label():
     """'Forge 47.4.15', 'Paper 196', 'Fabric', 'Vanilla'."""
     i = info()

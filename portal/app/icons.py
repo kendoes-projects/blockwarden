@@ -19,7 +19,7 @@ from pathlib import Path
 
 import httpx
 
-from . import config, db, mcfiles
+from . import config, db, legacy, mcfiles, servertype
 
 VANILLA_ZIP = Path(os.environ.get("ICONS_DIR") or config.CONFIG_DIR) / "vanilla-assets.zip"   # shared by all servers
 REMOVED = VANILLA_ZIP.with_suffix(".removed")   # an owner pressed Remove: don't fetch them again by ourselves
@@ -28,6 +28,10 @@ ALLOWED_HOSTS = {"piston-meta.mojang.com", "piston-data.mojang.com", "launcherme
 NAME_RE = re.compile(r"^[a-z0-9_.\-]{1,64}$")
 PATH_RE = re.compile(r"^[a-z0-9_.\-/]{1,160}$")
 TEX_PREFERENCE = ("layer0", "all", "side", "top", "front", "texture", "end", "cross", "plant", "north", "particle")
+
+PACK_FOR_OLD = "1.20.1"   # 1.12 and older get this version's textures: they're looked up by today's names
+# words in a texture's name that say nothing about which item it is
+FILLER = frozenset("item items block blocks tile tiles icon inventory gui base basic default off inactive closed idle front side top all normal 0 00".split())
 
 _lock = threading.RLock()
 # files: "assets/<ns>/<path>" -> open ZipFile that provides it (later sources win, like the game's resource stack)
@@ -45,8 +49,8 @@ def _mods_signature():
 
 
 def _wanted(n):
-    return n.startswith("assets/") and (("/models/" in n or "/textures/" in n) and (n.endswith(".json") or n.endswith(".png"))
-                                        or n.endswith("/lang/en_us.json"))
+    return n.startswith("assets/") and (("/models/" in n or "/textures/" in n or "/blockstates/" in n) and (n.endswith(".json") or n.endswith(".png"))
+                                        or n.lower().endswith(("/lang/en_us.json", "/lang/en_us.lang")))
 
 
 def _refresh(force=False):
@@ -77,7 +81,7 @@ def _refresh(force=False):
         zips.append(z)
         for n in names:
             files[n] = z
-    _state.update(sig=sig, files=files, zips=zips, cache={}, lang={})
+    _state.update(sig=sig, files=files, zips=zips, cache={}, lang={}, textures=None)
     _state["warm_gen"] += 1
     _start_warm()
 
@@ -122,9 +126,18 @@ def _model(ns, path, depth=0):
 
 
 def _texture_png(ns, ref_path):
+    """A texture by its path. The folders were "items" and "blocks" before 1.13, "item" and "block" since."""
     if not PATH_RE.match(ref_path):
         return None
-    return _read(ns, f"textures/{ref_path}.png")
+    folder, _, rest = ref_path.partition("/")
+    other = {"items": "item", "blocks": "block", "item": "items", "block": "blocks"}.get(folder)
+    png = _read(ns, f"textures/{ref_path}.png")
+    if png or not other:
+        return png
+    png = _read(ns, f"textures/{other}/{rest}.png")
+    if not png and ns == "minecraft":   # "planks_oak" is "oak_planks" today
+        png = _read(ns, f"textures/{other}/{'_'.join(reversed(rest.split('_')))}.png")
+    return png
 
 
 def _pick_texture(textures, default_ns):
@@ -169,46 +182,136 @@ def _square(png):
         return None
 
 
-def _render(ns, name):
+def _render(ns, name, meta=0):
+    old = servertype.legacy()
+    if old and ns == "minecraft":
+        name, meta = legacy.modern(name, meta, item=True), 0
+    elif f"{ns}:{name}" == "forge:bucketfilled":
+        ns, name = "minecraft", "bucket"
+    kind = legacy.KINDS.get(f"{ns}:{name}", {}).get(meta) if old else None
+    numbered = [f"{name}_{meta}", f"{name}{meta}"] if old else []
+    names = ([f"{name}/{kind}", f"{name}_{kind}"] if kind else []) + (
+        numbered + [name] if meta else [name] + numbered)
+    if ns == "minecraft":
+        names += {"grass": ["short_grass"], "short_grass": ["grass"]}.get(name, [])   # renamed in 1.20.3
     png = None
-    textures = _model(ns, f"item/{name}")
-    if textures:
-        png = _pick_texture(textures, ns)
+    for n in names:
+        textures = _model(ns, f"item/{n}")
+        png = (_pick_texture(textures, ns) if textures else None) or _texture_png(ns, f"item/{n}") or _texture_png(ns, f"block/{n}")
+        if not png:
+            textures = _model(ns, f"block/{n}")
+            png = _pick_texture(textures, ns) if textures else None
+        if png:
+            break
+    if not png and old:
+        textures = _blockstate_textures(ns, name, meta)
+        png = _pick_texture(textures, "minecraft") if textures else None
     if not png:
-        png = _texture_png(ns, f"item/{name}") or _texture_png(ns, f"block/{name}")
-    if not png:
-        textures = _model(ns, f"block/{name}")
-        png = _pick_texture(textures, ns) if textures else None
-    if not png:
-        png = _find_texture(ns, name)
+        png = _find_texture(ns, name, meta, old)
     return _square(png) if png else None
 
 
-def _find_texture(ns, name):
-    """Last resort for items drawn by code (GeckoLib weapons, 3D models): look for a picture with the
-    item's name anywhere in that mod's textures, preferring item folders."""
-    prefix = f"assets/{ns}/textures/"
+def _blockstate_textures(ns, name, meta):
+    """Textures from a 1.12 blockstate file (the game's own format or Forge's), for the kind numbered `meta`."""
+    try:
+        d = json.loads(_read(ns, f"blockstates/{name}.json") or b"{}")
+        variants = d.get("variants") or {}
+        picked = [d.get("defaults") or {}]
+        kinds = next((v for k, v in variants.items() if k in ("variant", "type", "kind", "material", "color") and isinstance(v, dict)), None)
+        if kinds:
+            known = legacy.KINDS.get(f"{ns}:{name}", {}).get(meta)
+            # shortcut: up to 16 kinds are taken to be listed in number order; add a mod to KINDS if its pictures are swapped
+            if known not in kinds and (known or len(kinds) > 16 or meta >= len(kinds)):
+                return {}
+            picked.append(kinds[known] if known else list(kinds.values())[meta])
+        for key in ("inventory", "normal"):
+            if key in variants:
+                picked.append(variants[key])
+                break
+        else:
+            if variants and not kinds and not d.get("forge_marker"):
+                each = list(variants.values())
+                simple = all(k.startswith(("variant=", "type=")) and "," not in k for k in variants)
+                picked.append(each[meta if simple and meta < len(each) else 0])
+        out, model = {}, None
+        for p in picked:
+            p = p[0] if isinstance(p, list) and p else p
+            if isinstance(p, dict):
+                model = p.get("model") or model
+                out.update(p.get("textures") or {})
+        if isinstance(model, str):
+            mns, mpath = _split(model, "minecraft")
+            out = {**_model(mns, f"block/{mpath}"), **out}
+        return out
+    except (ValueError, AttributeError, TypeError, IndexError):
+        return {}
+
+
+def _textures_of(ns):
+    """Every texture a mod has, as paths under its textures folder without .png."""
+    if _state.get("textures") is None:
+        index = _state["textures"] = {}
+        for path in _state["files"]:
+            if path.endswith(".png"):
+                mod, _, rel = path[len("assets/"):-4].partition("/textures/")
+                index.setdefault(mod, []).append(rel)
+    return _state["textures"].get(ns, ())
+
+
+def _find_texture(ns, name, meta=0, old=False):
+    """Last resort for items drawn by code (GeckoLib weapons, 3D models, many 1.12 mods): look for a picture with
+    the item's name anywhere in that mod's textures, preferring item folders."""
     best = None
-    for path in _state["files"]:
-        if not path.startswith(prefix) or not path.endswith(".png"):
-            continue
-        stem = path.rsplit("/", 1)[-1][:-4]
+    for rel in _textures_of(ns):
+        stem = rel.rsplit("/", 1)[-1]
         if stem in (name, f"{name}_icon", f"{name}_inventory", f"{name}_item", f"{name}_gui"):
-            rank = (0 if "/item" in path else 1, 0 if stem != name else 1, len(path))
+            rank = (0 if f"/{rel}".rfind("/item") >= 0 else 1, 0 if stem != name else 1, len(rel))
             if best is None or rank < best[0]:
-                best = (rank, path)
-    if best:
-        rel = best[1][len(prefix):-4]
-        return _texture_png(ns, rel)
-    return None
+                best = (rank, rel)
+    if not best and old:
+        best = _similar_texture(ns, name, meta)
+    return _texture_png(ns, best[1]) if best else None
 
 
-def _cached(ns, name):
-    key = f"{ns}:{name}"
+def _similar_texture(ns, name, meta):
+    """1.12 mods name pictures freely: "ender_pouch" is pouch/closed.png, "wrench" 2 is util/wrench_2.png. Every word
+    of the picture's name must be in the item's name, together make up half of it, and include its last word."""
+    plain = re.sub(r"[^a-z0-9]", "", re.sub(r"^(item|block|tile)_?", "", name))
+    numbers = set(re.findall(r"\d+", name))
+    best = None
+    for rel in _textures_of(ns):
+        folder, _, stem = f"/{rel.lower()}".rpartition("/")
+        words = [w for w in re.split(r"[^a-z0-9]+", stem) if w and w not in FILLER]
+        extra = {w for w in words if w.isdigit() and w not in numbers}
+        words = [w for w in words if not w.isdigit()]
+        if extra - {str(meta)} or not all(len(w) > 2 and w in plain for w in words):
+            continue
+        words += [w for w in re.split(r"[^a-z0-9]+", folder.rsplit("/", 1)[-1]) if len(w) > 2 and w not in FILLER and w in plain]
+        share = sum(len(w) for w in set(words)) / max(1, len(plain))
+        if share < .5 or not any(plain.rstrip("0123456789").endswith(w) for w in words):
+            continue
+        # a picture outside both folders is usually the sheet for a 3D model
+        rank = (0 if rel.startswith(("item", "block")) else 1, -min(1, share), 0 if extra else 1, 0 if rel.startswith("item") else 1, len(rel))
+        if best is None or rank < best[0]:
+            best = (rank, rel)
+    return best
+
+
+def _cached(ns, name, meta=0):
+    key = (ns, name, meta)
     cache = _state["cache"]
     if key not in cache:
-        cache[key] = _render(ns, name)
+        cache[key] = _render(ns, name, meta)
     return cache[key]
+
+
+def _parse(key):
+    """"mod:item" or "mod:item#3" (1.12's number for the kind of item) -> (mod, item, 3), or None."""
+    item_id, _, meta = str(key).partition("#")
+    ns, _, name = item_id.partition(":") if ":" in item_id else ("minecraft", "", item_id)
+    if not (NAME_RE.match(ns) and NAME_RE.match(name)):
+        return None
+    return ns, name, int(meta) if meta.isdigit() else 0
 
 
 def icon(ns, name):
@@ -268,10 +371,11 @@ def icons_for(ids):
     with _lock:
         _refresh()
         for item_id in ids:
-            ns, _, name = item_id.partition(":") if ":" in item_id else ("minecraft", "", item_id)
-            if not (NAME_RE.match(ns) and NAME_RE.match(name)):
+            ref = _parse(item_id)
+            if not ref:
                 continue
-            png = _cached(ns, name)
+            ns, name, meta = ref
+            png = _cached(ns, name, meta)
             if png:
                 out[item_id] = "data:image/png;base64," + base64.b64encode(png).decode()
     return out
@@ -287,7 +391,35 @@ def _lang(ns):
         except (ValueError, UnicodeDecodeError):
             data = {}
         cache[ns] = {k: v for k, v in data.items() if isinstance(v, str) and k.startswith(("item.", "block."))}
+        if not raw:
+            cache[ns] = _old_lang(ns)
     return cache[ns]
+
+
+def _old_lang(ns):
+    """1.12's key=value language file. Keys are up to the mod ("item.thermalfoundation.util.wrench0.name"), so names are kept
+    by the last word of the key, unless two things share it."""
+    raw = _read(ns, "lang/en_us.lang") or _read(ns, "lang/en_US.lang") or b""
+    out = {}
+    for line in raw.decode("utf-8-sig", "replace").splitlines():
+        key, eq, value = line.partition("=")
+        key = key.strip().lower()
+        if eq and value.strip() and key.endswith(".name") and not key.startswith(("info.", "gui.", "entity.", "fluid.")):
+            parts = [re.sub(r"[^a-z0-9]", "", p) for p in re.split(r"[.:]", key[:-5])]
+            for k in {parts[-1], "".join(parts[-2:])}:
+                out[k] = value.strip() if out.get(k, value.strip()) == value.strip() else ""
+    return out
+
+
+def _old_name(ns, name, meta):
+    lang = _lang(ns)
+    kind = legacy.KINDS.get(f"{ns}:{name}", {}).get(meta, "")
+    for n in (f"{name}{kind}", kind, f"{name}{meta}", name):
+        plain = re.sub(r"[^a-z0-9]", "", n)
+        v = lang.get(plain) or lang.get(re.sub(r"^(item|block|tile)", "", plain))
+        if v:
+            return v
+    return None
 
 
 def names_for(ids):
@@ -296,11 +428,15 @@ def names_for(ids):
     with _lock:
         _refresh()
         for item_id in ids:
-            ns, _, name = item_id.partition(":") if ":" in item_id else ("minecraft", "", item_id)
-            if not (NAME_RE.match(ns) and NAME_RE.match(name)):
+            ref = _parse(item_id)
+            if not ref:
                 continue
+            ns, name, meta = ref
+            old = servertype.legacy()
+            if old and ns == "minecraft":
+                name = legacy.modern(name, meta, item=True)
             lang = _lang(ns)
-            v = lang.get(f"item.{ns}.{name}") or lang.get(f"block.{ns}.{name}")
+            v = lang.get(f"item.{ns}.{name}") or lang.get(f"block.{ns}.{name}") or (_old_name(ns, name, meta) if old else None)
             if v:
                 out[item_id] = re.sub(r"§.", "", v)[:80]
     return out
@@ -332,11 +468,15 @@ def blocks_among(ids):
     with _lock:
         _refresh()
         for item_id in ids:
-            ns, _, name = item_id.partition(":") if ":" in item_id else ("minecraft", "", item_id)
-            if not (NAME_RE.match(ns) and NAME_RE.match(name)):
+            ref = _parse(item_id)
+            if not ref:
                 continue
+            ns, name, meta = ref
+            old = servertype.legacy()
+            if old and ns == "minecraft":
+                name = legacy.modern(name, meta, item=True)
             lang = _lang(ns)
-            if _is_block_model(ns, f"item/{name}") or (f"block.{ns}.{name}" in lang and f"item.{ns}.{name}" not in lang):
+            if _is_block_model(ns, f"item/{name}") or (old and f"assets/{ns}/models/block/{name}.json" in _state["files"]) or (f"block.{ns}.{name}" in lang and f"item.{ns}.{name}" not in lang):
                 out.append(item_id)
     return out
 
@@ -400,6 +540,8 @@ async def download_vanilla(version):
     if _state.get("vanilla_busy"):
         raise ValueError("A download is already running.")
     _state["vanilla_busy"] = True
+    if servertype.legacy():
+        version = PACK_FOR_OLD
     tmp = Path(tempfile.gettempdir()) / f"blockwarden-client-{os.getpid()}.jar"
     try:
         async with httpx.AsyncClient(timeout=60, headers={"User-Agent": config.USER_AGENT}) as c:
@@ -446,13 +588,17 @@ async def download_vanilla(version):
 
 async def auto_download(version):
     """Fetch the textures at startup if this server's owner already accepted the Minecraft EULA (eula.txt)."""
-    if VANILLA_ZIP.exists() or REMOVED.exists():
+    if REMOVED.exists():
         return
     try:
+        if VANILLA_ZIP.exists():
+            with zipfile.ZipFile(VANILLA_ZIP) as z:   # a 1.12 server's download used to end up without any textures
+                if any("/textures/item/" in n for n in z.namelist()):
+                    return
         eula = (config.DATA_DIR / "eula.txt").read_text("utf-8", errors="ignore")
         if "eula=true" in eula.lower().split():
             await download_vanilla(version)
-    except (ValueError, KeyError, httpx.HTTPError, OSError) as exc:
+    except (ValueError, KeyError, httpx.HTTPError, OSError, zipfile.BadZipFile) as exc:
         logging.getLogger(__name__).warning("Couldn't download the Minecraft textures: %s", exc)
 
 
