@@ -649,7 +649,8 @@ class Handler(BaseHTTPRequestHandler):
     do_PUT = do_DELETE = do_PATCH = lambda self: self.reply(405, {"detail": "method not allowed"})
 
 
-class UnixHTTPServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
+# shortcut: on Windows this is a TCP server (no Unix sockets there) and serve_unix is never called, upgrade if that changes.
+class UnixHTTPServer(socketserver.ThreadingMixIn, getattr(socketserver, "UnixStreamServer", socketserver.TCPServer)):
     daemon_threads = True
 
     def get_request(self):
