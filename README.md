@@ -63,6 +63,7 @@ Pick the one that matches how your server runs.
 | Your server runs… | Use | Guide |
 | --- | --- | --- |
 | On a Windows or Linux desktop, the easiest start | `install/docker/start-windows.bat` or `start-linux.sh` | [Docker](docs/install-docker.md#on-a-windows-or-linux-desktop) |
+| On Windows or Linux, without Docker: a native app | `desktop/blockwarden_desktop.py` or the built `Blockwarden` app | [Desktop app](docs/install-desktop.md) |
 | Not set up yet, or in Docker with Compose | `install/docker/compose.yml` | [Docker](docs/install-docker.md) |
 | In a Docker container you already have | `install/docker/compose.existing.yml` | [Docker](docs/install-docker.md#an-existing-container) |
 | On Unraid | `install/unraid/install.sh` | [Unraid](docs/install-unraid.md) |

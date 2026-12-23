@@ -1,0 +1,39 @@
+name: Desktop app
+
+on:
+  push:
+    tags: ["v*"]
+    branches: ["desktop-*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Install build tools
+        run: pip install -r portal/requirements.txt psutil pyinstaller
+      - name: Build the app
+        run: pyinstaller --noconfirm desktop/blockwarden.spec
+      - name: Run the app for real
+        shell: bash
+        run: python desktop/smoke_test.py dist/Blockwarden/Blockwarden${{ runner.os == 'Windows' && '.exe' || '' }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Blockwarden-${{ runner.os }}
+          path: dist/Blockwarden

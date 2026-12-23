@@ -6,6 +6,7 @@ __pycache__/
 *.egg-info/
 /dev-data/
 /dist/
+/build/
 .env
 install.env
 node_modules/

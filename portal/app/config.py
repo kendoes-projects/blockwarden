@@ -51,13 +51,15 @@ SYSFS_BTRFS = Path(_env("SYSFS_BTRFS", "/sys/fs/btrfs"))
 MC_CONTAINER = _env("MC_CONTAINER", "minecraft")              # the server's container, or systemd unit on plain Linux
 PORTAL_CONTAINER = _env("PORTAL_CONTAINER", "blockwarden")
 HELPER_CONTAINER = _env("HELPER_CONTAINER", "blockwarden-helper")
-CONTROL = _env("CONTROL", "docker")                            # docker or systemd (how the helper runs the server)
+CONTROL = _env("CONTROL", "docker")                            # docker, systemd or process (the desktop app runs the server itself)
 
 
 def helper_start_command():
     """What to type to start the helper again if it stops."""
     if CONTROL == "systemd":
         return "sudo systemctl start blockwarden-helper"
+    if CONTROL == "process":
+        return "reopen Blockwarden from the desktop app"
     return f"docker start {HELPER_CONTAINER}"
 
 MODRINTH_API = _env("MODRINTH_API", "https://api.modrinth.com/v2").rstrip("/")

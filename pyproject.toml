@@ -27,6 +27,6 @@ ignore = [
 "*/tests/*" = ["S", "BLE"]
 
 [tool.pytest.ini_options]
-testpaths = ["portal/tests", "helper/tests"]
-pythonpath = ["portal", "helper"]
+testpaths = ["portal/tests", "helper/tests", "desktop/tests"]
+pythonpath = ["portal", "helper", "desktop"]
 asyncio_mode = "auto"

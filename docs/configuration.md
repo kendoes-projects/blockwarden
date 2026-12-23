@@ -46,7 +46,7 @@ The health page tells you what to type to fix things, so it needs the real names
 | `MC_CONTAINER` | `minecraft` (the systemd service name on plain Linux) |
 | `PORTAL_CONTAINER` | `blockwarden` |
 | `HELPER_CONTAINER` | `blockwarden-helper` |
-| `CONTROL` | `docker`, or `systemd` |
+| `CONTROL` | `docker`, `systemd`, or `process` (the desktop app runs the server itself) |
 
 ### Storage health (optional)
 
@@ -62,7 +62,7 @@ See [Storage health](storage.md).
 
 | Variable | Default | What it does |
 | --- | --- | --- |
-| `CONTROL` | `docker` | `docker` or `systemd` |
+| `CONTROL` | `docker` | `docker`, `systemd` or `process` |
 | `MC_CONTAINER` / `MC_SERVICE` | | The one container or service it may control |
 | `AGENT_TOKEN` | | The shared secret; at least 32 characters |
 | `AGENT_SOCKET` | | Unix socket to listen on (recommended) |

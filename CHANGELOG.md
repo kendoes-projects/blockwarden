@@ -6,6 +6,11 @@
   (`install/docker/start-linux.sh`). They write `.env` with new secrets, start the Docker setup,
   create your sign-in and open the panel.
 - Credits the itzg/docker-minecraft-server project, whose Docker method the server setup uses.
+- A native desktop app for Windows and Linux that needs no Docker (`desktop/blockwarden_desktop.py`,
+  or a PyInstaller build from `desktop/blockwarden.spec`). It runs an existing server folder with
+  your Java, and Ctrl+C saves and stops the server. Docs in `docs/install-desktop.md`.
+- `CONTROL=process` for the desktop app's own control of the server.
+- The port check matches the panel's own bind, so a quick restart keeps the same port.
 
 ## 0.9.0
 

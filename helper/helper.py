@@ -411,6 +411,173 @@ class SystemdBackend:
 
 
 # =====================================================================
+# Native backend (the desktop app: Windows or Linux, no Docker, no systemd)
+# =====================================================================
+def _iso(ts):
+    return time.strftime("%Y-%m-%dT%H:%M:%S%z", time.localtime(ts))
+
+
+def parse_memory(text):
+    """'4G' or '512M' to bytes, or 0 when it isn't one of those."""
+    m = re.fullmatch(r"\s*(\d+)\s*([MmGg])\s*", text or "")
+    return int(m[1]) * (1024 ** 3 if m[2] in "Gg" else 1024 ** 2) if m else 0
+
+
+class ProcessBackend:
+    """The server as a child process of the desktop app. The app works out the Java command. Stop sends the
+    server's own `stop` command first, as a normal shutdown, then waits, then ends the process if it still runs."""
+    kind = "process"
+
+    def __init__(self, name, command, cwd, output_file, memory_bytes=0):
+        self.name, self.command, self.cwd, self.output_file = name, command, cwd, output_file
+        self.memory_bytes = memory_bytes
+        self.proc = None
+        self.started_at = self.finished_at = self.exit_code = None
+        self.stopping = False
+        self._lock = threading.Lock()
+        self._ps = None
+        try:
+            import psutil  # optional: CPU and memory numbers (the desktop build includes it)
+        except ImportError:
+            psutil = None
+        self._psutil = psutil
+
+    def _alive(self):
+        return self.proc is not None and self.proc.poll() is None
+
+    def _eula_accepted(self):
+        try:
+            with open(os.path.join(self.cwd, "eula.txt"), encoding="utf-8", errors="replace") as f:
+                return any(line.strip().lower() == "eula=true" for line in f)
+        except OSError:
+            return False
+
+    def start(self):
+        with self._lock:
+            if self._alive():
+                return 200, {"ok": True, "action": "start", "changed": False, "at": time.time()}
+            if not self._eula_accepted():
+                return 409, {"detail": "Accept the Minecraft EULA first: open eula.txt in the server folder and set eula=true."}
+            # Its own process group, so Ctrl+C in the app's window doesn't stop the server without a save.
+            group = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
+            with open(self.output_file, "wb") as out:
+                try:
+                    proc = subprocess.Popen(self.command, cwd=self.cwd, stdin=subprocess.PIPE, stdout=out,
+                                            stderr=subprocess.STDOUT, **group)
+                except OSError as exc:
+                    return 502, {"detail": f"Couldn't start Java ({exc}). Install Java 21, or set the Java setting in desktop.json."}
+            self.proc, self.stopping = proc, False
+            self.started_at, self.finished_at, self.exit_code = time.time(), None, None
+            self._ps = self._psutil.Process(proc.pid) if self._psutil else None
+            threading.Thread(target=self._reap, args=(proc,), daemon=True, name="server-reap").start()
+        return 200, {"ok": True, "action": "start", "changed": True, "at": time.time()}
+
+    def _reap(self, proc):
+        code = proc.wait()
+        with self._lock:
+            current = proc is self.proc
+            if current:
+                self.finished_at, self.exit_code = time.time(), code
+                stopped_by_us = self.stopping
+        if current:
+            record(self.name, "stop" if stopped_by_us else "die", exit_code=code)
+
+    def stop(self, t):
+        with self._lock:
+            if not self._alive():
+                return 200, {"ok": True, "action": "stop", "changed": False, "at": time.time()}
+            proc = self.proc
+            self.stopping = True
+        try:
+            proc.stdin.write(b"stop\n")
+            proc.stdin.flush()
+        except OSError:
+            pass   # already closing: wait for it below
+        try:
+            proc.wait(timeout=t)
+        except subprocess.TimeoutExpired:
+            proc.terminate()
+            try:
+                proc.wait(timeout=15)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait()
+        return 200, {"ok": True, "action": "stop", "changed": True, "at": time.time()}
+
+    def action(self, action, t):
+        if action == "stop":
+            return self.stop(t)
+        if action == "restart":
+            self.stop(t)
+        return self.start()
+
+    def status(self):
+        running = self._alive()
+        exit_code = self.exit_code
+        if not running and self.proc is not None and exit_code is None:
+            exit_code = self.proc.returncode   # the waiting thread may not have recorded it yet
+        out = {
+            "control": "process", "name": self.name,
+            "state": "running" if running else ("exited" if self.proc else "created"),
+            "running": running, "restarting": False,
+            "started_at": _iso(self.started_at) if self.started_at else None,
+            "finished_at": _iso(self.finished_at) if self.finished_at else None,
+            "exit_code": exit_code, "oom_killed": False, "health": None,
+            "ips": ["127.0.0.1"], "env_keys": [], "console": True,
+            "cpu_limit_cores": 0, "memory_limit_config": self.memory_bytes, "memory_limit": self.memory_bytes,
+            "host_cpus": os.cpu_count() or 1, "cpu_percent": None, "memory_used": 0,
+        }
+        if running and self._ps is not None:
+            try:
+                out["cpu_percent"] = round(self._ps.cpu_percent(None), 2)
+                out["memory_used"] = self._ps.memory_info().rss
+            except self._psutil.Error:
+                pass
+        return 200, out
+
+    def logs(self, tail):
+        path = os.path.join(self.cwd, "logs", "latest.log")
+        if not os.path.exists(path):
+            path = self.output_file
+        try:
+            with open(path, "rb") as f:
+                f.seek(0, os.SEEK_END)
+                size = f.tell()
+                f.seek(max(0, size - 512 * 1024))
+                data = f.read()
+        except FileNotFoundError:
+            return 200, {"text": ""}
+        except OSError:
+            return 502, {"detail": "could not read logs"}
+        lines = data.decode("utf-8", "replace").splitlines()
+        if size > 512 * 1024:
+            lines = lines[1:]   # the first line may start in the middle
+        return 200, {"text": "\n".join(lines[-tail:]) + ("\n" if lines else "")}
+
+    def console(self, command):
+        """Type one allowed spark command into the server console. The answer appears in the server log."""
+        with self._lock:
+            proc = self.proc if self._alive() else None
+        if proc is None:
+            return 409, {"detail": "The server isn't running."}
+        try:
+            proc.stdin.write((command + "\n").encode())
+            proc.stdin.flush()
+        except OSError as exc:
+            return 502, {"detail": f"Couldn't send the command: {exc}"}
+        return 200, {"ok": True, "output": ""}
+
+
+def serve_tcp(backend, host, port):
+    """Serve the same requests on a local port from a thread (the desktop app runs this next to its window)."""
+    Handler.backend = backend
+    load_events()
+    srv = ThreadingHTTPServer((host, port), Handler)
+    threading.Thread(target=srv.serve_forever, daemon=True, name="helper-http").start()
+    return srv
+
+
+# =====================================================================
 # HTTP front: the requests the web app may make
 # =====================================================================
 class Handler(BaseHTTPRequestHandler):
@@ -526,7 +693,7 @@ def main():
     elif CONTROL == "systemd":
         backend = SystemdBackend(TARGET)
     else:
-        fail(f"CONTROL must be docker or systemd, not {CONTROL!r}")
+        fail(f"CONTROL must be docker or systemd, not {CONTROL!r} (the desktop app runs its own process backend)")
     Handler.backend = backend
     load_events()
     threading.Thread(target=backend.watch_events, daemon=True, name="events").start()
