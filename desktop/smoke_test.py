@@ -122,6 +122,9 @@ def main():
             assert code == 0, f"the app exited with code {code}"
             assert "Saved the game and stopped" in after, "Ctrl+C did not save and stop the server"
             assert wait_until(lambda: not _responds(port), 30), "the panel is still answering after exit"
+        except AssertionError:
+            print("--- app output ---", (tmp / "app.log").read_text(errors="replace")[-8000:], sep="\n", file=sys.stderr)
+            raise
         finally:
             if proc.poll() is None:
                 proc.kill()
