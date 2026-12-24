@@ -197,6 +197,65 @@
     sec.append(h, grid);
     return sec;
   }
+  // A Minecraft player model built from CSS 3D boxes and textured straight from the skin file. Drag (or arrow keys) to turn it.
+  // Each part: [base u, v], [outer-layer u, v] (null if none), width, height, depth, centre x, y (skin pixels, y down).
+  async function skin3d(name) {
+    const r = await fetch(`/api/skin/${encodeURIComponent(name)}.png`, { credentials: 'same-origin' });
+    if (!r.ok) throw Error('no skin');
+    const slim = r.headers.get('X-Skin-Model') === 'slim';
+    const url = URL.createObjectURL(await r.blob());
+    const img = new Image(); img.src = url; await img.decode();
+    const legacy = img.naturalHeight < img.naturalWidth;          // old 64x32 skins: no outer layers but the hat, left limbs copy the right
+    const S = 5, aw = slim ? 3 : 4, ax = 4 + aw / 2;
+    const parts = [
+      [[0, 0], [32, 0], 8, 8, 8, 0, -12],                                     // head + hat
+      [[16, 16], legacy ? null : [16, 32], 8, 12, 4, 0, -2],                  // body
+      [[40, 16], legacy ? null : [40, 32], aw, 12, 4, -ax, -2],               // right arm
+      [legacy ? [40, 16] : [32, 48], legacy ? null : [48, 48], aw, 12, 4, ax, -2], // left arm
+      [[0, 16], legacy ? null : [0, 32], 4, 12, 4, -2, 10],                   // right leg
+      [legacy ? [0, 16] : [16, 48], legacy ? null : [0, 48], 4, 12, 4, 2, 10],  // left leg
+    ];
+    const scene = el('div', 'skin3d'); scene.tabIndex = 0; scene.setAttribute('role', 'img');
+    scene.setAttribute('aria-label', `${name}'s skin in 3D. Drag or use the arrow keys to turn it.`);
+    const model = el('div', 'skin3d-model'); scene.append(model);
+    const box = ([u, v], w, h, d, x, y, grow) => {
+      const c = el('div', 'skin3d-box');
+      c.style.cssText = `width:${w * S}px;height:${h * S}px;margin:${-h * S / 2}px 0 0 ${-w * S / 2}px;` +
+        `transform:translate3d(${x * S}px,${y * S}px,0)${grow ? ` scale3d(${(w + grow) / w},${(h + grow) / h},${(d + grow) / d})` : ''}`;
+      // [texture x, y, face width, height, transform] in the order Minecraft lays them out
+      [[u + d, v + d, w, h, `translateZ(${d * S / 2}px)`],
+        [u + 2 * d + w, v + d, w, h, `rotateY(180deg) translateZ(${d * S / 2}px)`],
+        [u, v + d, d, h, `rotateY(-90deg) translateZ(${w * S / 2}px)`],
+        [u + d + w, v + d, d, h, `rotateY(90deg) translateZ(${w * S / 2}px)`],
+        [u + d, v, w, d, `rotateX(90deg) translateZ(${h * S / 2}px)`],
+        [u + d + w, v, w, d, `rotateX(-90deg) translateZ(${h * S / 2}px)`]].forEach(([fx, fy, fw, fh, t]) => {
+        const f = el('div', 'skin3d-face');
+        f.style.cssText = `width:${fw * S}px;height:${fh * S}px;left:${(w - fw) * S / 2}px;top:${(h - fh) * S / 2}px;transform:${t};` +
+          `background-image:url(${url});background-size:${64 * S}px auto;background-position:${-fx * S}px ${-fy * S}px`;
+        c.append(f);
+      });
+      model.append(c);
+    };
+    parts.forEach(([base, outer, w, h, d, x, y]) => { box(base, w, h, d, x, y, 0); if (outer) box(outer, w, h, d, x, y, y === -12 ? 1 : 0.5); });
+    let yaw = -30, pitch = -10;
+    const turn = () => { model.style.transform = `rotateX(${pitch}deg) rotateY(${yaw}deg)`; };
+    let drag = null;
+    scene.addEventListener('pointerdown', (e) => { drag = [e.clientX, e.clientY, yaw, pitch]; scene.setPointerCapture(e.pointerId); });
+    scene.addEventListener('pointermove', (e) => {
+      if (!drag) return;
+      yaw = drag[2] + (e.clientX - drag[0]) * 0.8; pitch = Math.max(-60, Math.min(60, drag[3] - (e.clientY - drag[1]) * 0.5)); turn();
+    });
+    const stop = () => { drag = null; };
+    scene.addEventListener('pointerup', stop); scene.addEventListener('pointercancel', stop);
+    scene.addEventListener('dblclick', () => { yaw = -30; pitch = -10; turn(); });
+    scene.addEventListener('keydown', (e) => {
+      const k = { ArrowLeft: [-15, 0], ArrowRight: [15, 0], ArrowUp: [0, 10], ArrowDown: [0, -10] }[e.key];
+      if (!k) return;
+      e.preventDefault(); yaw += k[0]; pitch = Math.max(-60, Math.min(60, pitch + k[1])); turn();
+    });
+    turn();
+    return scene;
+  }
   function inventoryGrid(inv, p) {
     const by = new Map((inv.inventory || []).map((i) => [i.slot, i]));
     const wrap = el('div', 'inv2');
@@ -206,10 +265,8 @@
     const armor = el('div', 'inv2-armor');
     [[103, 'helmet', 'Helmet'], [102, 'chest', 'Chestplate'], [101, 'legs', 'Leggings'], [100, 'boots', 'Boots']].forEach(([k, g, t]) => armor.append(ghostSlot(by.get(k), g, t)));
     const fig = el('div', 'inv2-figure');
-    const body = new Image(); body.alt = `${p.name}'s skin`; body.className = 'inv2-body-img'; body.decoding = 'async';
-    body.onerror = () => { body.remove(); fig.classList.add('no-skin'); fig.append(playerHead(p.name, 'xl')); };
-    body.src = `/api/body/${encodeURIComponent(p.name)}.png`;
-    fig.append(body, el('span', 'inv2-name', p.name));
+    fig.append(el('span', 'inv2-name', p.name));
+    skin3d(p.name).then((view) => fig.prepend(view)).catch(() => { fig.classList.add('no-skin'); fig.prepend(playerHead(p.name, 'xl')); });
     const side = el('div', 'inv2-side');
     const off = el('div', 'inv2-off'); off.append(ghostSlot(by.get(-106), 'shield', 'Off-hand'), el('small', '', 'Off-hand'));
     const facts = el('dl', 'inv2-facts');
