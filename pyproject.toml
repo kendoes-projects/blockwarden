@@ -1,6 +1,6 @@
 [project]
 name = "blockwarden"
-version = "0.9.0"
+version = "0.9.1"
 description = "A self-hosted web panel for running a Minecraft server: control, players, mods and plugins, backups, maps and health."
 license = "MIT"
 requires-python = ">=3.11"

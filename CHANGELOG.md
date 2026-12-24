@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.1
+
+- First run: create the owner account in the browser with a one-time setup code from Blockwarden's
+  log, instead of a terminal command (which still works).
+- The Overview's server health shows whether Blockwarden can reach the server console (RCON), and
+  if it can't, why and how to fix it.
+
 ## 0.9.0
 
 The first public release.
@@ -17,3 +24,5 @@ The first public release.
 - Config editor with change history.
 - Health checks for storage, including btrfs metadata space, and explanations of unexpected stops.
 - Accounts with four adjustable roles.
+- Player profiles show the skin as a 3D model you can drag to turn.
+- Community Apps templates for Unraid.
