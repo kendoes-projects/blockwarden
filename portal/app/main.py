@@ -29,6 +29,10 @@ async def lifespan(_app):
     asyncio.get_running_loop().run_in_executor(None, icons.warm_up)   # index mod/vanilla pictures in the background
     mapgen.warm()                                                     # pre-render recently changed map tiles
     auth.migrate_new_features()
+    code = auth.setup_code()
+    if code:
+        print(f"\n{'=' * 60}\n  Blockwarden setup code:  {code}\n  Open Blockwarden in your browser and enter it to create\n"
+              f"  the owner account. It works once, until that account exists.\n{'=' * 60}\n", flush=True)
     tasks = [asyncio.create_task(f()) for f in BACKGROUND]
     tasks.append(asyncio.create_task(tracks.track_loop(live_positions)))
     yield

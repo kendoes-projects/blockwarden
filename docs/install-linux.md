@@ -58,7 +58,7 @@ folder, then installs to `/opt/blockwarden` and sets up two services:
 | `blockwarden-helper` | root | start, stop, restart and read the log of your Minecraft service, nothing else |
 | `blockwarden` | the Minecraft user | the web panel, on the port you chose |
 
-Create your account with the command it prints at the end, then open `http://<machine>:8787`.
+Open `http://<machine>:8787` and create your owner account with the one-time setup code from `journalctl -u blockwarden` (the installer prints the exact command).
 
 Settings live in `/etc/blockwarden/blockwarden.env`. Run the installer again to update; it keeps
 your answers, accounts and backups.

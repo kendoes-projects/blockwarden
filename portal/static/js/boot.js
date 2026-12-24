@@ -38,6 +38,20 @@
         catch (err) { $('login-error').textContent = err.message; }
       });
     });
+    $('setup-form').addEventListener('submit', async (e) => {
+      e.preventDefault(); $('setup-error').textContent = '';
+      if ($('setup-pass').value !== $('setup-pass2').value) { $('setup-error').textContent = "The two passwords don't match."; return; }
+      await withLoading($('setup-submit'), async () => {
+        try {
+          await api('setup', { method: 'POST', body: { code: $('setup-code').value.trim(), username: $('setup-user').value.trim(), password: $('setup-pass').value } });
+          $('setup-pass').value = $('setup-pass2').value = '';
+          await enter();
+        } catch (err) {
+          $('setup-error').textContent = err.message;
+          if (/already exists/.test(err.message)) showLogin();
+        }
+      });
+    });
     $('logout').addEventListener('click', async () => { try { await api('logout', { method: 'POST' }); } catch {} location.hash = ''; showLogin(); });
     ['start', 'stop', 'restart'].forEach((a) => $(`${a}-btn`).addEventListener('click', () => serverAction(a)));
     $('refresh-all').addEventListener('click', async (e) => { await withLoading(e.currentTarget, refreshStatus); App.pages[App.current]?.show?.(false); });
@@ -64,5 +78,5 @@
   setInterval(() => { if (App.me) App.emit('tick8'); }, 8000);
 
   wire();
-  api('auth').then((a) => (a.authenticated ? enter(a.me) : showLogin())).catch(showLogin);
+  api('auth').then((a) => (a.authenticated ? enter(a.me) : showLogin(!!a.setup))).catch(() => showLogin());
 })();

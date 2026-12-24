@@ -28,11 +28,12 @@ Then:
 ```sh
 mkdir -p minecraft-data blockwarden-config backups
 docker compose up -d --build
-docker compose exec blockwarden python -m app.cli adduser yourname
+docker compose logs blockwarden
 ```
 
-The last command asks for a password and creates the owner account. Open
-`http://<your machine>:8787`.
+The log shows a one-time setup code. Open `http://<your machine>:8787`, enter the code and create
+your owner account. (Prefer the terminal? `docker compose exec blockwarden python -m app.cli adduser
+yourname` does the same.)
 
 `--build` builds the images from this copy of the code. Without it, Compose pulls the published
 images from the registry named by `BW_REGISTRY`.
@@ -58,8 +59,10 @@ Use `compose.existing.yml`, which leaves out the Minecraft service.
 ```sh
 mkdir -p blockwarden-config backups
 docker compose -f compose.existing.yml up -d --build
-docker compose -f compose.existing.yml exec blockwarden python -m app.cli adduser yourname
+docker compose -f compose.existing.yml logs blockwarden
 ```
+
+Then open `http://<your machine>:8787` and create your owner account with the setup code from the log.
 
 ### spark
 

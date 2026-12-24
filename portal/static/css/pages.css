@@ -690,6 +690,7 @@
 .svc-text { color: var(--text-2); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .svc-dot { width: 10px; height: 10px; border: 2px solid #000; background: var(--green); }
 .svc[data-ok="0"] .svc-dot { background: #ff5555; }
+.svc[data-ok="wait"] .svc-dot { background: #f4c542; }
 .hpool { display: grid; gap: 6px; padding: 10px; background: var(--panel-2); border: 2px solid var(--outline); }
 .hpool[data-level="warn"] { box-shadow: inset 0 0 0 2px #ffd83d; }
 .hpool[data-level="crit"] { box-shadow: inset 0 0 0 2px #ff5555; }

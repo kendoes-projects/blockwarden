@@ -133,6 +133,6 @@ systemctl restart blockwarden.service
 bold "Done"
 info "Open http://$(hostname -I 2>/dev/null | awk '{print $1}'):$PORT"
 if [[ ! -s "$PREFIX/config/portal.db" ]]; then
-  info "Create your account:"
-  info "  cd $PREFIX && sudo -u $OWNER CONFIG_DIR=$PREFIX/config $PREFIX/venv/bin/python -m app.cli adduser <your name>"
+  info "Create your owner account in the browser with the setup code from:  journalctl -u blockwarden | grep -A1 'setup code'"
+  info "  (or in the terminal: cd $PREFIX && sudo -u $OWNER CONFIG_DIR=$PREFIX/config $PREFIX/venv/bin/python -m app.cli adduser <your name>)"
 fi

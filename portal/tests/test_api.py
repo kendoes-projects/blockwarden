@@ -106,3 +106,63 @@ def test_skin_for_the_3d_viewer(client, monkeypatch):
     assert r.status_code == 200 and r.content == buf.getvalue() and r.headers["X-Skin-Model"] == "slim"
     assert c.get("/api/skin/Nobody.png").status_code == 404
     assert c.get("/api/head/Steve.png").status_code == 200
+
+
+def test_first_run_owner_setup(client):
+    """With no accounts, the browser can make the owner account, but only with the code from the log, and only once."""
+    saved = db.q("SELECT username, role FROM users")
+    db.run("DELETE FROM sessions")
+    db.run("DELETE FROM users")
+    try:
+        c = TestClient(app)
+        assert c.get("/api/auth").json() == {"authenticated": False, "setup": True}
+        code = auth.setup_code()
+        body = {"code": "ZZZZ-ZZZZ", "username": "firstowner", "password": "a-long-password"}
+        assert c.post("/api/setup", json=body, headers=HDR).status_code == 403
+        assert c.post("/api/setup", json={**body, "code": code.lower().replace("-", " ")}, headers=HDR).status_code == 200
+        me = c.get("/api/me").json()
+        assert me["username"] == "firstowner" and me["role"] == "owner"
+        assert c.post("/api/setup", json={**body, "code": code, "username": "second"}, headers=HDR).status_code == 409
+        assert auth.setup_code() is None and TestClient(app).get("/api/auth").json()["setup"] is False
+    finally:
+        db.run("DELETE FROM sessions")
+        db.run("DELETE FROM users")
+        db.run("DELETE FROM login_attempts")
+        for name in [r["username"] for r in saved] or ["owner1", "viewer1"]:
+            role = next((r["role"] for r in saved if r["username"] == name), "owner")
+            auth.create_user(name, "a-long-password", role)
+
+
+def test_setup_needs_the_custom_header(client):
+    r = TestClient(app).post("/api/setup", json={"code": "x"})
+    assert r.status_code == 403 and "header" in r.text
+
+
+async def test_console_link_status(monkeypatch):
+    import time as _t
+
+    from app import rcon
+    from app.routes import system
+
+    def fails(kind):
+        async def check():
+            return rcon.RconError("boom", kind)
+        return check
+    old = _t.strftime("%Y-%m-%dT%H:%M:%SZ", _t.gmtime(_t.time() - 3600))
+    new = _t.strftime("%Y-%m-%dT%H:%M:%S.123456789Z", _t.gmtime(_t.time() - 20))
+    assert await system.rcon_status({"running": False}) == {"state": "stopped"}
+
+    monkeypatch.setattr(rcon, "check", fails("off"))
+    r = await system.rcon_status({"running": True, "started_at": old, "env_keys": ["EULA", "TYPE"]})
+    assert r["state"] == "problem" and "ENABLE_RCON" in r["fix"]
+    r = await system.rcon_status({"running": True, "started_at": old, "env_keys": []})
+    assert "enable-rcon=true" in r["fix"]
+
+    monkeypatch.setattr(rcon, "check", fails("unreachable"))
+    assert (await system.rcon_status({"running": True, "started_at": new}))["state"] == "starting"
+    assert (await system.rcon_status({"running": True, "started_at": old}))["state"] == "problem"
+
+    async def ok():
+        return None
+    monkeypatch.setattr(rcon, "check", ok)
+    assert (await system.rcon_status({"running": True, "started_at": old}))["state"] == "ok"

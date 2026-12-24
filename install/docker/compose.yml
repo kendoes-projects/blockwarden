@@ -3,8 +3,8 @@
 #   1. cp .env.example .env   and fill it in
 #   2. mkdir -p minecraft-data blockwarden-config backups   (so they belong to you, not root)
 #   3. docker compose up -d --build    (or drop --build to pull the published images)
-#   4. docker compose exec blockwarden python -m app.cli adduser <your name>
-#   5. open http://<this machine>:8787
+#   4. docker compose logs blockwarden    (note the one-time setup code)
+#   5. open http://<this machine>:8787, enter the code and create your owner account
 #
 # Already have a Minecraft container? Use compose.existing.yml instead:
 #   docker compose -f compose.existing.yml up -d --build

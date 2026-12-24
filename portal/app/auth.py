@@ -166,6 +166,32 @@ def create_user(username, password, role):
                   (username, hash_password(password), role, time.time()))
 
 
+# ---------- first run: the owner account is made in the browser with a one-time code ----------
+_setup = {"code": None}
+SETUP_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"     # no 0/O or 1/I to misread from a log
+
+
+def needs_setup():
+    return db.one("SELECT id FROM users LIMIT 1") is None
+
+
+def setup_code():
+    """The code that lets the first visitor create the owner account; None once any account exists."""
+    if not needs_setup():
+        _setup["code"] = None
+        return None
+    if not _setup["code"]:
+        c = "".join(secrets.choice(SETUP_ALPHABET) for _ in range(8))
+        _setup["code"] = f"{c[:4]}-{c[4:]}"
+    return _setup["code"]
+
+
+def setup_code_matches(given):
+    code = setup_code()
+    norm = lambda v: str(v or "").upper().replace("-", "").replace(" ", "")   # noqa: E731
+    return bool(code) and hmac.compare_digest(norm(given), norm(code))
+
+
 # ---------- client identity ----------
 def client_ip(request: Request) -> str:
     if TRUST_PROXY == "cloudflare":
