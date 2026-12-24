@@ -90,3 +90,19 @@ def test_no_page_crashes(client):
             except Exception as exc:
                 raise AssertionError(f"{r.path} raised {exc!r}") from exc
             assert resp.status_code < 500, f"{r.path} -> {resp.status_code}: {resp.text[:200]}"
+
+
+def test_skin_for_the_3d_viewer(client, monkeypatch):
+    import io
+
+    from app import skins
+    from PIL import Image
+    buf = io.BytesIO()
+    Image.new("RGBA", (64, 64), (200, 0, 0, 255)).save(buf, "PNG")
+    monkeypatch.setattr(skins, "uuid_for", lambda name: "a" * 32 if name == "Steve" else None)
+    monkeypatch.setattr(skins, "_fetch", lambda uuid: (buf.getvalue(), True))
+    c = login(client, "owner1")
+    r = c.get("/api/skin/Steve.png")
+    assert r.status_code == 200 and r.content == buf.getvalue() and r.headers["X-Skin-Model"] == "slim"
+    assert c.get("/api/skin/Nobody.png").status_code == 404
+    assert c.get("/api/head/Steve.png").status_code == 200

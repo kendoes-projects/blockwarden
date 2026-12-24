@@ -22,7 +22,8 @@ FAIL_TTL = 15 * 60        # after a failed lookup, wait before asking Mojang aga
 ALLOWED_HOSTS = ("sessionserver.mojang.com", "textures.minecraft.net")
 UUID_RE = re.compile(r"^[0-9a-f]{32}$")
 
-_lock = threading.Lock()
+_locks_guard = threading.Lock()
+_locks = {}               # one lock per player, so a slow Mojang lookup only holds up that player
 _failed = {}
 
 
@@ -55,47 +56,6 @@ def _face(skin_png):
     face = im.crop((8 * k, 8 * k, 16 * k, 16 * k))
     face.alpha_composite(im.crop((40 * k, 8 * k, 48 * k, 16 * k)))
     return _png(face.resize((64, 64), Image.NEAREST))
-
-
-def _body(skin_png, slim=False):
-    """Front view of the whole player (16 x 32 skin pixels), with the outer layers, scaled up 8x."""
-    from PIL import Image, ImageOps
-    im = _img(skin_png)
-    k = im.width // 64
-    legacy = im.height < im.width        # old 64x32 skins: left arm/leg mirror the right ones
-    aw = 3 if slim else 4
-    out = Image.new("RGBA", (16 * k, 32 * k), (0, 0, 0, 0))
-
-    def part(x, y, w, h):
-        return im.crop((x * k, y * k, (x + w) * k, (y + h) * k))
-
-    def put(piece, x, y, over=False):
-        if over:
-            out.alpha_composite(piece, (x * k, y * k))
-        else:
-            out.paste(piece, (x * k, y * k), piece)
-
-    ax = 4 - aw   # slim arms sit 1px further in
-    # base layer
-    put(part(8, 8, 8, 8), 4, 0)
-    put(part(20, 20, 8, 12), 4, 8)
-    put(part(44, 20, aw, 12), ax, 8)
-    put(part(4, 20, 4, 12), 4, 20)
-    if legacy:
-        put(ImageOps.mirror(part(44, 20, aw, 12)), 12, 8)
-        put(ImageOps.mirror(part(4, 20, 4, 12)), 8, 20)
-    else:
-        put(part(36, 52, aw, 12), 12, 8)
-        put(part(20, 52, 4, 12), 8, 20)
-    # outer layer (hat, jacket, sleeves, trousers)
-    put(part(40, 8, 8, 8), 4, 0, True)
-    if not legacy:
-        put(part(20, 36, 8, 12), 4, 8, True)
-        put(part(44, 36, aw, 12), ax, 8, True)
-        put(part(52, 52, aw, 12), 12, 8, True)
-        put(part(4, 36, 4, 12), 4, 20, True)
-        put(part(4, 52, 4, 12), 8, 20, True)
-    return _png(out.resize((128, 256), Image.NEAREST))
 
 
 def _fetch(uuid):
@@ -140,7 +100,11 @@ def _skin(name):
         pass
     if time.time() - _failed.get(uuid, 0) < FAIL_TTL:
         return cached()
-    with _lock:
+    with _locks_guard:
+        lock = _locks.setdefault(uuid, threading.Lock())
+    with lock:
+        if path.is_file() and time.time() - path.stat().st_mtime < TTL:
+            return cached()              # another request fetched it while we waited
         try:
             got = _fetch(uuid)
         except (httpx.HTTPError, ValueError, OSError, KeyError):
@@ -171,14 +135,14 @@ def _render(kind, name):
     if key not in _rendered:
         if len(_rendered) > 200:
             _rendered.clear()
-        _rendered[key] = _face(sk[0]) if kind == "face" else _body(sk[0], sk[1])
+        _rendered[key] = _face(sk[0])
     return _rendered[key]
 
 
-def body(name):
-    """128x256 PNG of the player's front, or None."""
+def skin(name):
+    """(raw skin PNG, slim) for the 3D viewer, or None."""
     try:
-        return _render("body", name)
+        return _skin(name)
     except (ValueError, OSError):
         return None
 
