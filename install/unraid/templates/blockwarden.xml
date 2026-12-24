@@ -12,7 +12,7 @@
 
 Needs the blockwarden-helper app too. Blockwarden itself has no Docker access: it only sees the Minecraft server folder, and asks the helper to start or stop the server through a private socket.
 
-Before you start: make a long random secret (for example run "openssl rand -hex 24" in the Unraid terminal) and put the same value in "Helper secret" here and in blockwarden-helper. It runs as 99:100, the owner of the files in most Unraid Minecraft containers; if yours differ, change --user in Extra Parameters (advanced view) and "Blockwarden's user" in blockwarden-helper to match. After the first start, make your account in the Unraid terminal: docker exec -it blockwarden python -m app.cli adduser yourname</Overview>
+Before you start: make a long random secret (for example run "openssl rand -hex 24" in the Unraid terminal) and put the same value in "Helper secret" here and in blockwarden-helper. It runs as 99:100, the owner of the files in most Unraid Minecraft containers; if yours differ, change --user in Extra Parameters (advanced view) and "Blockwarden's user" in blockwarden-helper to match. After the first start, open the WebUI and create your owner account with the one-time setup code shown in Blockwarden's log (Docker tab, Blockwarden icon, Logs).</Overview>
   <Category>GameServers: Tools:Utilities</Category>
   <WebUI>http://[IP]:[PORT:8787]/</WebUI>
   <TemplateURL>https://raw.githubusercontent.com/kendoes-projects/blockwarden/main/install/unraid/templates/blockwarden.xml</TemplateURL>

@@ -57,6 +57,16 @@
       svcRow('Blockwarden', true, `Up for ${fmtDuration(Date.now() / 1000 - d.portal_started)}`),
       svcRow('Control helper', d.helper_ok, d.helper_ok ? 'Responding' : 'Not responding', d.helper_ok ? null : cmdChip(d.containers.helper_start)),
     );
+    const rc = d.rcon || {};
+    if (rc.state && rc.state !== 'stopped') {
+      const row = svcRow('Console link', rc.state === 'ok', { ok: 'Connected', starting: 'Waiting for the server to finish starting', problem: 'Not connected' }[rc.state]);
+      if (rc.state === 'starting') row.dataset.ok = 'wait';
+      svcs.append(row);
+      if (rc.state === 'problem') {
+        // without RCON the console, player tools and TPS stay empty, so say why and how to fix it
+        svcs.append(el('p', 'hmsg warn', `${rc.message} The console, player actions and TPS need this link.`), el('p', 'hmsg', `How to fix it: ${rc.fix}`));
+      }
+    }
     body.append(svcs);
 
     // storage

@@ -29,11 +29,44 @@ async def login(request: Request, response: Response):
         await asyncio.sleep(0.4)
         raise HTTPException(401, "Wrong username or password.")
     auth.clear_failures(keys)
-    token = auth.new_session(user["id"], request)
-    db.run("UPDATE users SET last_login=? WHERE id=?", (time.time(), user["id"]))
+    _sign_in(user["id"], request, response)
+    db.log_action(user["username"], "auth.login", detail=ip)
+    return {"ok": True}
+
+
+def _sign_in(user_id, request, response):
+    token = auth.new_session(user_id, request)
+    db.run("UPDATE users SET last_login=? WHERE id=?", (time.time(), user_id))
     response.set_cookie(COOKIE, token, max_age=config.SESSION_DAYS * 86400, httponly=True, samesite="strict",
                         secure=auth.is_https(request), path="/")
-    db.log_action(user["username"], "auth.login", detail=ip)
+
+
+_setup_lock = asyncio.Lock()
+
+
+@router.post("/api/setup")
+async def setup_owner(request: Request, response: Response):
+    """First run only: create the owner account, proving with the code from Blockwarden's log that you run the server."""
+    if request.headers.get("x-blockwarden") != "1":
+        raise HTTPException(403, "Request blocked (missing Blockwarden header).")
+    data = await request.json()
+    ip = auth.client_ip(request)
+    keys = [f"setup:{ip}"]
+    if auth.too_many_attempts(keys):
+        raise HTTPException(429, "Too many tries. Wait 15 minutes and try again.")
+    async with _setup_lock:          # two people racing for the first account: only one wins
+        if not auth.needs_setup():
+            raise HTTPException(409, "The owner account already exists. Sign in instead.")
+        if not auth.setup_code_matches(data.get("code")):
+            auth.record_failure(keys)
+            await asyncio.sleep(0.4)
+            raise HTTPException(403, "That setup code is wrong. Copy it again from Blockwarden's log.")
+        username = str(data.get("username", ""))[:64].strip()
+        uid = auth.create_user(username, str(data.get("password", ""))[:300], "owner")
+        auth.setup_code()            # forget the code now that an account exists
+    auth.clear_failures(keys)
+    _sign_in(uid, request, response)
+    db.log_action(username, "auth.setup_owner", detail=ip)
     return {"ok": True}
 
 
@@ -50,7 +83,7 @@ async def auth_check(request: Request):
         u = current_user(request)
         return {"authenticated": True, "username": u["username"], "role": u["role"], "perms": u["perms"], "me": await me(u)}
     except HTTPException:
-        return {"authenticated": False}
+        return {"authenticated": False, "setup": auth.needs_setup()}
 
 
 @router.get("/api/me")

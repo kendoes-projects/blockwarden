@@ -2,6 +2,7 @@
 import asyncio
 import re
 import struct
+import time
 
 from . import mcfiles
 from .agent_client import agent
@@ -13,7 +14,9 @@ _ANSI = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]|§[0-9a-fk-orx]", re.I)
 
 
 class RconError(Exception):
-    pass
+    def __init__(self, message, kind="other"):
+        super().__init__(message)
+        self.kind = kind      # off, no_password, no_address, unreachable, rejected, stopped_responding, other
 
 
 def _pack(req_id, kind, body):
@@ -34,10 +37,10 @@ async def _read(reader, timeout):
 async def _target():
     props = mcfiles.read_properties()
     if props.get("enable-rcon", "true").lower() == "false":
-        raise RconError("RCON is turned off in server.properties (enable-rcon=false).")
+        raise RconError("RCON is turned off in server.properties (enable-rcon=false).", "off")
     password = RCON_PASSWORD or props.get("rcon.password", "")
     if not password:
-        raise RconError("No RCON password found in server.properties.")
+        raise RconError("No RCON password found in server.properties.", "no_password")
     port = int(RCON_PORT or props.get("rcon.port", "25575") or 25575)
     host = RCON_HOST
     if not host:
@@ -45,7 +48,7 @@ async def _target():
         ips = st.get("ips") or []
         host = ips[0] if ips else None
     if not host:
-        raise RconError("Can't find the Minecraft container's address.")
+        raise RconError("Can't find the Minecraft container's address.", "no_address")
     return host, port, password
 
 
@@ -59,13 +62,13 @@ async def _command(cmd: str, timeout: float = 10.0) -> str:
         try:
             reader, writer = await asyncio.wait_for(asyncio.open_connection(host, port), 5)
         except (TimeoutError, OSError) as exc:
-            raise RconError(f"Can't reach the server console (RCON {host}:{port}). Is the server fully started?") from exc
+            raise RconError(f"Can't reach the server console (RCON {host}:{port}). Is the server fully started?", "unreachable") from exc
         try:
             writer.write(_pack(1, AUTH, password))
             await writer.drain()
             req_id, _, _ = await _read(reader, 5)
             if req_id == -1:
-                raise RconError("RCON password was rejected.")
+                raise RconError("RCON password was rejected.", "rejected")
             writer.write(_pack(2, CMD, cmd))
             await writer.drain()
             _, _, body = await _read(reader, timeout)
@@ -79,7 +82,7 @@ async def _command(cmd: str, timeout: float = 10.0) -> str:
                     break
             return _ANSI.sub("", "".join(parts))
         except (TimeoutError, asyncio.IncompleteReadError, OSError) as exc:
-            raise RconError("The server console stopped responding.") from exc
+            raise RconError("The server console stopped responding.", "stopped_responding") from exc
         finally:
             writer.close()
             try:
@@ -105,3 +108,18 @@ async def try_cmd(cmd, timeout=10.0):
         return await _command(cmd, timeout)
     except RconError:
         return None
+
+
+_checked = {"at": -1e9, "error": None}
+
+
+async def check(max_age=30):
+    """None when the console link works, otherwise the RconError saying why. Cached for max_age seconds."""
+    if time.monotonic() - _checked["at"] >= max_age:
+        try:
+            await _command("list", 5)
+            _checked["error"] = None
+        except RconError as exc:
+            _checked["error"] = exc
+        _checked["at"] = time.monotonic()
+    return _checked["error"]
