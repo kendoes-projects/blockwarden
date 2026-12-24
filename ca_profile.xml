@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<CommunityApplications>
+  <Profile>Blockwarden is a self-hosted web panel for running a Minecraft Java server with friends. It is maintained as a hobby project by kendoes-projects, who runs it on Unraid for their own modded server. Questions, bugs and ideas are welcome on GitHub.</Profile>
+  <Icon>https://raw.githubusercontent.com/kendoes-projects/blockwarden/main/install/unraid/icons/blockwarden.png</Icon>
+  <WebPage>https://github.com/kendoes-projects/blockwarden</WebPage>
+</CommunityApplications>
