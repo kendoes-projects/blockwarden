@@ -361,11 +361,12 @@ function route() {
 window.addEventListener('hashchange', route);
 
 /* ---------------- login state ---------------- */
-function showLogin() {
+function showLogin(setup = false) {
   App.me = null;
   $('app').hidden = true;
   $('login-screen').hidden = false;
-  setTimeout(() => $('login-user').focus(), 0);
+  $('login-form').hidden = setup; $('setup-form').hidden = !setup;
+  setTimeout(() => $(setup ? 'setup-code' : 'login-user').focus(), 0);
 }
 function showApp() { $('login-screen').hidden = true; $('app').hidden = false; }
 

@@ -79,7 +79,8 @@ UNRAID_TEMPLATES = os.environ.get("UNRAID_TEMPLATES", "").strip()     # Unraid o
 UNRAID_ICON = os.environ.get("UNRAID_ICON", "").strip()
 UNRAID_LABEL = "net.unraid.docker.managed"                            # without it Unraid says "3rd Party" and hides Edit
 JAVA_TAGS = (8, 11, 17, 21, 25)
-WATCHED_EXTRA = [n for n in (os.environ.get("PORTAL_CONTAINER", "").strip(), os.environ.get("HELPER_CONTAINER", "").strip())
+PORTAL_CONTAINER = os.environ.get("PORTAL_CONTAINER", "").strip()   # docker: the web app, put on MC_NETWORK
+WATCHED_EXTRA = [n for n in (PORTAL_CONTAINER, os.environ.get("HELPER_CONTAINER", "").strip())
                  if n and NAME_OK.fullmatch(n)]
 WATCHED = [n for n in (TARGET, *WATCHED_EXTRA) if n and NAME_OK.fullmatch(n)]
 # The only console commands allowed: spark's read-only reports and a time-limited profile.
@@ -203,6 +204,24 @@ def docker(method, path, timeout=30, raw=False, body=None):
 
 
 _host = {}
+
+
+def ensure_network():
+    """Make MC_NETWORK if it's missing and put the web app on it, so it can reach new servers' consoles.
+    Installers do this too; an install from Unraid Community Apps runs no installer. None when all is well."""
+    net = urllib.parse.quote(MC_NETWORK)
+    code, _ = docker("GET", f"/networks/{net}", timeout=10)
+    if code == 404:
+        code, made = docker("POST", "/networks/create", timeout=30, body={"Name": MC_NETWORK, "Driver": "bridge", "CheckDuplicate": True})
+        if code not in (201, 409):
+            return f"Couldn't create the Docker network {MC_NETWORK}: {made.get('message', code)}"
+    elif code != 200:
+        return f"Couldn't check the Docker network {MC_NETWORK}."
+    if PORTAL_CONTAINER:
+        code, info = docker("GET", f"/containers/{urllib.parse.quote(PORTAL_CONTAINER)}/json", timeout=10)
+        if code == 200 and MC_NETWORK not in ((info.get("NetworkSettings") or {}).get("Networks") or {}):
+            docker("POST", f"/networks/{net}/connect", timeout=30, body={"Container": PORTAL_CONTAINER})
+    return None
 
 
 def docker_host():
@@ -685,9 +704,9 @@ class DockerManager:
         code, _ = docker("GET", f"/containers/{name}/json", timeout=10)
         if code == 200 and not replace:
             return 409, {"detail": f"A server called {slug} already exists."}
-        code, _ = docker("GET", f"/networks/{urllib.parse.quote(MC_NETWORK)}", timeout=10)
-        if code != 200:
-            return 409, {"detail": f"The Docker network {MC_NETWORK} doesn't exist."}
+        problem = ensure_network()
+        if problem:
+            return 409, {"detail": problem}
         try:
             self._pull(java)
         except OSError as exc:

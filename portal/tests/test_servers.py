@@ -320,3 +320,66 @@ def test_a_port_changed_in_unraid_is_picked_up(monkeypatch):
     s = {"slug": "port-test", "status": "ready", "target": "bw-mc-port-test", "legacy": False, "spec": {"game_port": 25570, "mc": "1.12.2"}}
     asyncio.run(servers._live(s))
     assert saved == {"port-test": {"game_port": 25580, "mc": "1.12.2"}} and s["spec"]["game_port"] == 25580
+
+
+def test_helper_makes_the_servers_network_and_joins_the_app(monkeypatch):
+    calls = []
+    state = {"net": False, "joined": False}
+
+    def fake_docker(method, path, timeout=30, raw=False, body=None):
+        calls.append((method, path))
+        if path == "/networks/blockwarden":
+            return (200, {}) if state["net"] else (404, {})
+        if path == "/networks/create":
+            state["net"] = True
+            return 201, {}
+        if path == "/containers/blockwarden/json":
+            return 200, {"NetworkSettings": {"Networks": {"bridge": {}, **({"blockwarden": {}} if state["joined"] else {})}}}
+        if path == "/networks/blockwarden/connect":
+            state["joined"] = True
+            return 200, {}
+        return 404, {}
+    monkeypatch.setattr(helper, "docker", fake_docker)
+    monkeypatch.setattr(helper, "MC_NETWORK", "blockwarden")
+    monkeypatch.setattr(helper, "PORTAL_CONTAINER", "blockwarden")
+    assert helper.ensure_network() is None
+    assert ("POST", "/networks/create") in calls and ("POST", "/networks/blockwarden/connect") in calls
+    calls.clear()
+    assert helper.ensure_network() is None                      # second time: nothing to make or join
+    assert [c for c in calls if c[0] == "POST"] == []
+
+
+def test_hub_first_run_setup(monkeypatch):
+    from app import db, hub
+    from fastapi.testclient import TestClient
+    saved = db.q("SELECT username, role FROM users")
+    db.run("DELETE FROM sessions")
+    db.run("DELETE FROM users")
+    try:
+        c = TestClient(hub.app)                                  # no lifespan: no server copies are started
+        assert c.get("/api/auth").json() == {"authenticated": False, "setup": True}
+        hdr = {"X-Blockwarden": "1"}
+        body = {"code": auth.setup_code(), "username": "hubowner", "password": "a-long-password"}
+        r = c.post("/api/setup", json=body, headers=hdr)
+        assert r.status_code == 200 and auth.COOKIE in r.cookies
+        a = c.get("/api/auth").json()
+        assert a["authenticated"] and a["role"] == "owner"
+        assert hub.HUB_ONLY.match("/api/setup")                  # never passed to a server's copy
+    finally:
+        db.run("DELETE FROM sessions")
+        db.run("DELETE FROM users")
+        db.run("DELETE FROM login_attempts")
+        for r in saved:
+            auth.create_user(r["username"], "a-long-password", r["role"])
+
+
+def test_hub_names_folders_it_cant_write(tmp_path, monkeypatch):
+    from app import hub
+    ok, locked = tmp_path / "ok", tmp_path / "locked"
+    ok.mkdir()
+    locked.write_text("a file where a folder should be")    # fails for root too, unlike chmod
+    monkeypatch.setattr(config, "CONFIG_DIR", ok)
+    monkeypatch.setattr(config, "SERVERS_DIR", locked)
+    monkeypatch.setattr(config, "BACKUP_DIR", ok / "backups")
+    assert hub.unwritable_folders() == [locked]
+    assert (ok / "backups").is_dir() and not list(ok.glob(".bw-write-test"))

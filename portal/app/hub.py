@@ -33,18 +33,46 @@ log = logging.getLogger("blockwarden.hub")
 SERVER_COOKIE = "bw_server"
 PREFIX = re.compile(r"^/s/([a-z0-9][a-z0-9-]{0,31})(/.*)?$")
 # Accounts and the server list belong to the hub alone; a server's copy never answers them.
-HUB_ONLY = re.compile(r"^/api/(login|logout|auth|me/password|users|access|servers)(/|$)")
+HUB_ONLY = re.compile(r"^/api/(login|logout|setup|auth|me/password|users|access|servers)(/|$)")
 # Never passed on to a server's copy: hop-by-hop headers, the session cookie, and anything claiming to be from the hub.
 DROP = {"connection", "keep-alive", "proxy-authenticate", "proxy-authorization", "te", "trailers", "transfer-encoding",
         "upgrade", "host", "content-length", "cookie"}
 DROP_BACK = {"connection", "keep-alive", "transfer-encoding", "content-length", "upgrade", "set-cookie"}
 
 
+def unwritable_folders():
+    """Folders the app must write to but can't: Docker makes a missing host folder owned by root, and this app
+    doesn't run as root. Returns the folders (as this app sees them)."""
+    bad = []
+    for d in (config.CONFIG_DIR, config.SERVERS_DIR, config.BACKUP_DIR):
+        try:
+            d.mkdir(parents=True, exist_ok=True)
+            probe = d / ".bw-write-test"
+            probe.write_text("ok")
+            probe.unlink()
+        except OSError:
+            bad.append(d)
+    return bad
+
+
 @asynccontextmanager
 async def lifespan(_app):
+    bad = unwritable_folders()
+    if bad:
+        who = f"{os.getuid()}:{os.getgid()}"
+        print(f"\n{'=' * 60}\n  Blockwarden can't write to: {', '.join(map(str, bad))}\n"
+              f"  It runs as {who}. Give it those folders, for example in the Unraid terminal:\n"
+              f"    chown -R {who} <the folder on Unraid>   (for each one, using its host path)\n"
+              f"  then restart Blockwarden.\n{'=' * 60}\n", flush=True)
+        if config.CONFIG_DIR in bad:
+            raise SystemExit(f"Can't write to {config.CONFIG_DIR}, where accounts and settings are kept.")
     db.conn()
     registry.ensure()
     auth.migrate_new_features()
+    code = auth.setup_code()
+    if code:
+        print(f"\n{'=' * 60}\n  Blockwarden setup code:  {code}\n  Open Blockwarden in your browser and enter it to create\n"
+              f"  the owner account. It works once, until that account exists.\n{'=' * 60}\n", flush=True)
     made = registry.bootstrap_legacy()
     if made:
         log.info("existing server added to the list as %r", made["slug"])
@@ -98,7 +126,7 @@ def servers_brief(user):
 async def auth_check(request: Request):
     user = auth.session_user(request.cookies.get(auth.COOKIE))
     if not user:
-        return {"authenticated": False}
+        return {"authenticated": False, "setup": auth.needs_setup()}
     return {"authenticated": True, "username": user["username"], "role": user["role"], "perms": user["perms"],
             "me": await me_for(request, user)}
 

@@ -85,10 +85,11 @@ git clone https://github.com/kendoes-projects/blockwarden && cd blockwarden/inst
 cp .env.example .env          # set BW_SERVERS (a full path) and AGENT_TOKEN (openssl rand -hex 24)
 mkdir -p servers blockwarden-config backups
 docker compose up -d --build
-docker compose exec blockwarden python -m app.cli adduser yourname
+docker compose logs blockwarden     # shows a one-time setup code
 ```
 
-Then open `http://<your machine>:8787`, sign in and choose **Add a server**.
+Then open `http://<your machine>:8787`, enter the setup code, create your owner account and choose
+**Add a server**.
 
 ## How it is put together
 

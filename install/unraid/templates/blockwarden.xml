@@ -1,0 +1,42 @@
+<?xml version="1.0"?>
+<Container version="2">
+  <Name>blockwarden</Name>
+  <Repository>ghcr.io/kendoes-projects/blockwarden:latest</Repository>
+  <Registry>https://github.com/kendoes-projects/blockwarden/pkgs/container/blockwarden</Registry>
+  <Network>bridge</Network>
+  <Shell>sh</Shell>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/kendoes-projects/blockwarden/issues</Support>
+  <Project>https://github.com/kendoes-projects/blockwarden</Project>
+  <Overview>A web panel for running Minecraft Java servers with friends, from a phone or a desktop browser. Create servers from the web page (Vanilla, Paper, Purpur, Fabric, Quilt, Forge, NeoForge, or Modrinth, CurseForge and Feed The Beast modpacks), or manage one you already run. Start, stop and restart, use a live console, watch CPU, memory and TPS, find lag, install mods and plugins with dependency checks, take verified world backups and restore them, and manage players, whitelist and bans. Several servers share one panel and one set of accounts.
+
+Needs the blockwarden-helper app too. Blockwarden itself has no Docker access: it asks the helper to create, start or stop servers through a private socket.
+
+Before you start: make a long random secret (for example run "openssl rand -hex 24" in the Unraid terminal) and put the same value in "Helper secret" here and in blockwarden-helper. Use the same "New servers folder" in both apps. It runs as 99:100, the usual owner of Unraid appdata files; if yours differ, change --user in Extra Parameters (advanced view) and "Blockwarden's user" in blockwarden-helper to match. After the first start, open the WebUI and create your owner account with the one-time setup code shown in Blockwarden's log (Docker tab, Blockwarden icon, Logs), then choose Add a server. If the log says Blockwarden can't write to a folder, run the chown command it shows in the Unraid terminal and restart it.</Overview>
+  <Category>GameServers: Tools:Utilities</Category>
+  <WebUI>http://[IP]:[PORT:8787]/</WebUI>
+  <TemplateURL>https://raw.githubusercontent.com/kendoes-projects/blockwarden/main/install/unraid/templates/blockwarden.xml</TemplateURL>
+  <Icon>https://raw.githubusercontent.com/kendoes-projects/blockwarden/main/install/unraid/icons/blockwarden.png</Icon>
+  <ExtraParams>--user 99:100 --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges --memory 1g --pids-limit 256</ExtraParams>
+  <PostArgs/>
+  <CPUset/>
+  <Requires>The blockwarden-helper app (creates, starts and stops servers), with the same Helper secret and New servers folder.</Requires>
+  <Config Name="Web UI port" Target="8787" Default="8787" Mode="tcp" Description="Port you open in your browser. Don't forward it on your router; use a Cloudflare Tunnel for outside access." Type="Port" Display="always" Required="true" Mask="false">8787</Config>
+  <Config Name="New servers folder" Target="/servers" Default="/mnt/user/appdata/minecraft-servers" Mode="rw" Description="Where servers you add from the web page live, one sub-folder each. Must be the same folder as in blockwarden-helper." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/minecraft-servers</Config>
+  <Config Name="Blockwarden settings" Target="/config" Default="/mnt/user/appdata/blockwarden" Mode="rw" Description="Accounts, settings and history." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/blockwarden</Config>
+  <Config Name="World backups" Target="/backups" Default="/mnt/user/appdata/minecraft-backups" Mode="rw" Description="Where world backups are saved, one sub-folder per server. Best on a different pool or disk from the worlds." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/minecraft-backups</Config>
+  <Config Name="Helper secret" Target="AGENT_TOKEN" Default="" Mode="" Description="At least 32 random characters, the same as in blockwarden-helper. Make one with: openssl rand -hex 24" Type="Variable" Display="always" Required="true" Mask="true"></Config>
+  <Config Name="Existing server folder" Target="/data" Default="" Mode="rw" Description="Optional: the folder of a Minecraft server you already run (where server.properties is), to manage it here too. Leave empty if you'll only add servers from the web page." Type="Path" Display="always" Required="false" Mask="false"></Config>
+  <Config Name="Existing server's container" Target="MC_CONTAINER" Default="" Mode="" Description="Optional: that server's container name in the Docker tab, the same as in blockwarden-helper." Type="Variable" Display="always" Required="false" Mask="false"></Config>
+  <Config Name="Existing server's name" Target="SERVER_NAME" Default="My server" Mode="" Description="Name shown for that existing server." Type="Variable" Display="advanced" Required="false" Mask="false">My server</Config>
+  <Config Name="Existing server's game port" Target="GAME_PORT" Default="25565" Mode="" Description="Port players connect to on that existing server." Type="Variable" Display="advanced" Required="false" Mask="false">25565</Config>
+  <Config Name="Behind Cloudflare Tunnel" Target="TRUST_PROXY" Default="none" Mode="" Description="cloudflare if friends reach Blockwarden through a Cloudflare Tunnel; none for home network only." Type="Variable" Display="always" Required="false" Mask="false">none</Config>
+  <Config Name="Time zone" Target="TZ" Default="UTC" Mode="" Description="Used for schedules, for example America/New_York." Type="Variable" Display="advanced" Required="false" Mask="false">UTC</Config>
+  <Config Name="RCON host" Target="RCON_HOST" Default="" Mode="" Description="Leave empty: Blockwarden finds each server's address. Set it only if the existing server's console can't connect." Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
+  <Config Name="Helper socket folder" Target="/run/blockwarden" Default="/run/blockwarden" Mode="rw" Description="Private link to blockwarden-helper. Must be the same folder in both apps." Type="Path" Display="advanced" Required="true" Mask="false">/run/blockwarden</Config>
+  <Config Name="Servers folder inside the app" Target="SERVERS_DIR" Default="/servers" Mode="" Description="Don't change." Type="Variable" Display="advanced-hide" Required="true" Mask="false">/servers</Config>
+  <Config Name="Control" Target="CONTROL" Default="docker" Mode="" Description="Don't change." Type="Variable" Display="advanced-hide" Required="true" Mask="false">docker</Config>
+  <Config Name="Helper address" Target="AGENT_URL" Default="unix:/run/blockwarden/agent.sock" Mode="" Description="Don't change." Type="Variable" Display="advanced-hide" Required="true" Mask="false">unix:/run/blockwarden/agent.sock</Config>
+  <Config Name="Blockwarden container" Target="PORTAL_CONTAINER" Default="blockwarden" Mode="" Description="This app's container name." Type="Variable" Display="advanced-hide" Required="false" Mask="false">blockwarden</Config>
+  <Config Name="Helper container" Target="HELPER_CONTAINER" Default="blockwarden-helper" Mode="" Description="The helper's container name." Type="Variable" Display="advanced-hide" Required="false" Mask="false">blockwarden-helper</Config>
+</Container>

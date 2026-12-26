@@ -2,6 +2,13 @@
 
 ## 0.10.0
 
+- **Unraid Community Apps templates for several servers**: the app and helper templates now set up the
+  New servers folder, game ports, the servers' network and Edit pages in the Docker tab. The helper
+  makes the `blockwarden` network itself and puts the app on it, so no installer or terminal step is needed.
+- Blockwarden says plainly in its log which folders it can't write to (Docker makes missing folders
+  owned by root) and the command that fixes it.
+- The first-run setup code now comes from the main process only, so there is one code however many
+  servers there are.
 - **Existing folder**: remake a server from an old server folder. It is copied; world, mods and settings are kept.
 - Fixed servers made from a folder or pack being given Paper's LuckPerms and Chunky, which left Forge 1.12.2 servers restarting
   forever. A starter with no version for your server is now skipped.
@@ -45,6 +52,13 @@
 - Updated Pillow, Starlette, FastAPI, uvicorn and python-multipart, which had known security problems, and
   removed code, styles and pictures nothing used.
 
+## 0.9.1
+
+- First run: create the owner account in the browser with a one-time setup code from Blockwarden's
+  log, instead of a terminal command (which still works).
+- The Overview's server health shows whether Blockwarden can reach the server console (RCON), and
+  if it can't, why and how to fix it.
+
 ## 0.9.0
 
 The first public release.
@@ -62,3 +76,5 @@ The first public release.
 - Config editor with change history.
 - Health checks for storage, including btrfs metadata space, and explanations of unexpected stops.
 - Accounts with four adjustable roles.
+- Player profiles show the skin as a 3D model you can drag to turn.
+- Community Apps templates for Unraid.

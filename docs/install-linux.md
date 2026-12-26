@@ -22,9 +22,10 @@ and sets up:
 | `blockwarden` | the Minecraft user | the web panel, on the port you chose |
 | `blockwarden-mc@<name>` | the Minecraft user | one per server you add, from a template the installer writes |
 
-Create your account with the command it prints at the end, open `http://<machine>:8787` and choose
-**Add a server**. Blockwarden downloads the right Java (Eclipse Temurin) into the servers folder when
-the system's own Java doesn't match the Minecraft version.
+Open `http://<machine>:8787`, create your owner account with the one-time setup code from
+`journalctl -u blockwarden` (the installer prints the exact command) and choose **Add a server**.
+Blockwarden downloads the right Java (Eclipse Temurin) into the servers folder when the system's own
+Java doesn't match the Minecraft version.
 
 Settings live in `/etc/blockwarden/blockwarden.env`. Run the installer again to update; it keeps
 your answers, accounts, servers and backups.

@@ -3,8 +3,8 @@
 #   1. cp .env.example .env   and fill it in (at least AGENT_TOKEN and BW_SERVERS)
 #   2. mkdir -p servers blockwarden-config backups   (so they belong to you, not root)
 #   3. docker compose up -d --build    (or drop --build to pull the published images)
-#   4. docker compose exec blockwarden python -m app.cli adduser <your name>
-#   5. open http://<this machine>:8787 and add a server
+#   4. docker compose logs blockwarden    (note the one-time setup code)
+#   5. open http://<this machine>:8787, enter the code, create your owner account and add a server
 #
 # Each server you add becomes its own container (itzg/minecraft-server), made by the helper with a
 # fixed, locked-down set of options. Already have a Minecraft container? See compose.existing.yml.

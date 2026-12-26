@@ -1,0 +1,38 @@
+<?xml version="1.0"?>
+<Container version="2">
+  <Name>blockwarden-helper</Name>
+  <Repository>ghcr.io/kendoes-projects/blockwarden-helper:latest</Repository>
+  <Registry>https://github.com/kendoes-projects/blockwarden/pkgs/container/blockwarden-helper</Registry>
+  <Network>none</Network>
+  <Shell>sh</Shell>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/kendoes-projects/blockwarden/issues</Support>
+  <Project>https://github.com/kendoes-projects/blockwarden</Project>
+  <Overview>The server helper for Blockwarden, a web panel for Minecraft servers. Install it together with the blockwarden app.
+
+It is the only part with Docker access. It creates Minecraft servers only from a fixed, checked recipe, in the New servers folder, on the game ports you allow, and starts, stops and restarts only the servers it created plus the one existing container you name. It has no network at all: Blockwarden talks to it through a private socket file, and every request must carry the shared secret. It also makes a Docker network called blockwarden for the servers and puts the Blockwarden app on it, so the app can reach their consoles.
+
+Use the same Helper secret and New servers folder as in the blockwarden app.</Overview>
+  <Category>GameServers: Tools:Utilities</Category>
+  <WebUI/>
+  <TemplateURL>https://raw.githubusercontent.com/kendoes-projects/blockwarden/main/install/unraid/templates/blockwarden-helper.xml</TemplateURL>
+  <Icon>https://raw.githubusercontent.com/kendoes-projects/blockwarden/main/install/unraid/icons/blockwarden-helper.png</Icon>
+  <ExtraParams>--read-only --tmpfs /tmp --cap-drop ALL --cap-add CHOWN --security-opt no-new-privileges --memory 64m --pids-limit 64</ExtraParams>
+  <PostArgs/>
+  <CPUset/>
+  <Requires>The blockwarden app, with the same Helper secret and New servers folder.</Requires>
+  <Config Name="Helper secret" Target="AGENT_TOKEN" Default="" Mode="" Description="At least 32 random characters, the same as in the blockwarden app." Type="Variable" Display="always" Required="true" Mask="true"></Config>
+  <Config Name="New servers folder" Target="SERVERS_HOST_DIR" Default="/mnt/user/appdata/minecraft-servers" Mode="" Description="The same folder as blockwarden's New servers folder, as a full path on Unraid. New servers are created here." Type="Variable" Display="always" Required="true" Mask="false">/mnt/user/appdata/minecraft-servers</Config>
+  <Config Name="Game ports for new servers" Target="PORT_RANGE" Default="25566-25600" Mode="" Description="Ports new servers may use, as first-last. Each server gets the next free one." Type="Variable" Display="always" Required="true" Mask="false">25566-25600</Config>
+  <Config Name="Existing server's container" Target="MC_CONTAINER" Default="" Mode="" Description="Optional: the container name of a Minecraft server you already run, so Blockwarden may start, stop and restart it. The same as in the blockwarden app." Type="Variable" Display="always" Required="false" Mask="false"></Config>
+  <Config Name="Docker socket" Target="/var/run/docker.sock" Default="/var/run/docker.sock" Mode="rw" Description="Needed to create, start and stop servers." Type="Path" Display="advanced" Required="true" Mask="false">/var/run/docker.sock</Config>
+  <Config Name="Helper socket folder" Target="/run/blockwarden" Default="/run/blockwarden" Mode="rw" Description="Private link to Blockwarden. Must be the same folder in both apps." Type="Path" Display="advanced" Required="true" Mask="false">/run/blockwarden</Config>
+  <Config Name="Unraid templates folder" Target="/unraid-templates" Default="/boot/config/plugins/dockerMan/templates-user" Mode="rw" Description="Where Unraid keeps Docker templates, so servers you create get an Edit page in the Docker tab." Type="Path" Display="advanced" Required="false" Mask="false">/boot/config/plugins/dockerMan/templates-user</Config>
+  <Config Name="Blockwarden's user" Target="SOCKET_OWNER" Default="99:100" Mode="" Description="uid:gid that the blockwarden app runs as (its --user), so only it can use the socket, and the owner of new servers' files." Type="Variable" Display="advanced" Required="true" Mask="false">99:100</Config>
+  <Config Name="Servers' network" Target="MC_NETWORK" Default="blockwarden" Mode="" Description="Docker network new servers join. Made if it doesn't exist." Type="Variable" Display="advanced" Required="true" Mask="false">blockwarden</Config>
+  <Config Name="Templates folder inside the app" Target="UNRAID_TEMPLATES" Default="/unraid-templates" Mode="" Description="Don't change." Type="Variable" Display="advanced-hide" Required="false" Mask="false">/unraid-templates</Config>
+  <Config Name="Server icon" Target="UNRAID_ICON" Default="https://raw.githubusercontent.com/kendoes-projects/blockwarden/main/install/unraid/icons/blockwarden.png" Mode="" Description="Icon for servers made by Blockwarden in the Docker tab." Type="Variable" Display="advanced-hide" Required="false" Mask="false">https://raw.githubusercontent.com/kendoes-projects/blockwarden/main/install/unraid/icons/blockwarden.png</Config>
+  <Config Name="Socket path" Target="AGENT_SOCKET" Default="/run/blockwarden/agent.sock" Mode="" Description="Don't change." Type="Variable" Display="advanced-hide" Required="true" Mask="false">/run/blockwarden/agent.sock</Config>
+  <Config Name="Blockwarden container" Target="PORTAL_CONTAINER" Default="blockwarden" Mode="" Description="The app's container: put on the servers' network and watched (read-only) so Blockwarden can say why it stopped." Type="Variable" Display="advanced-hide" Required="false" Mask="false">blockwarden</Config>
+  <Config Name="Helper container" Target="HELPER_CONTAINER" Default="blockwarden-helper" Mode="" Description="Watched (read-only)." Type="Variable" Display="advanced-hide" Required="false" Mask="false">blockwarden-helper</Config>
+</Container>

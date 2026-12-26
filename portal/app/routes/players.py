@@ -59,8 +59,8 @@ async def player_detail(name: str, user=Depends(require("tab_players"))):
     row = next((r for r in await asyncio.to_thread(_player_rows) if r["name"].lower() == name.lower()), None)
     if not row:
         raise HTTPException(404, "We don't know that player yet.")
-    stats = mcfiles.player_stats(row["uuid"]) if row["uuid"] else None
-    inv = mcfiles.player_inventory(row["uuid"]) if row["uuid"] else None
+    stats = await asyncio.to_thread(mcfiles.player_stats, row["uuid"]) if row["uuid"] else None
+    inv = await asyncio.to_thread(mcfiles.player_inventory, row["uuid"]) if row["uuid"] else None
     sessions = db.q("SELECT ts, kind FROM events WHERE player=? AND kind IN ('joined','left') ORDER BY ts DESC LIMIT 40", (row["name"],))
     history = db.q("SELECT ts, actor, action, reason FROM modlog WHERE target=? COLLATE NOCASE AND action LIKE 'player.%' ORDER BY ts DESC LIMIT 50", (row["name"],))
     item_icons, item_names, item_blocks = {}, {}, []

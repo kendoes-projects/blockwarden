@@ -103,6 +103,30 @@
       <button class="btn btn-primary btn-block" type="submit" id="login-submit">Sign in</button>
       <p class="login-foot"><svg class="ico"><use href="#i-lock"/></svg>Blockwarden · private server panel</p>
     </form>
+    <form id="setup-form" class="login-card" hidden>
+      <div class="login-brand"><svg class="logo logo-default"><use href="#i-logo"/></svg><span>Blockwarden</span></div>
+      <h1>Welcome! Create your account</h1>
+      <p class="login-sub">This becomes the owner account, with full control. You can add accounts for friends later.</p>
+      <label class="field-label" for="setup-code">Setup code</label>
+      <input id="setup-code" class="input mono" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD-EFGH" required>
+      <details class="setup-help">
+        <summary>Where do I find it?</summary>
+        <p>Blockwarden prints it in its log every time it starts, until this account exists.</p>
+        <ul>
+          <li><strong>Unraid:</strong> Docker tab → click the Blockwarden icon → Logs</li>
+          <li><strong>Docker Compose:</strong> <code>docker compose logs blockwarden</code></li>
+          <li><strong>Linux service:</strong> <code>journalctl -u blockwarden</code></li>
+        </ul>
+      </details>
+      <label class="field-label" for="setup-user" style="margin-top:12px">Username</label>
+      <input id="setup-user" class="input" autocomplete="username" minlength="3" maxlength="32" pattern="[A-Za-z0-9_.\-]{3,32}" title="3–32 letters, numbers, dots, dashes or underscores" required>
+      <label class="field-label" for="setup-pass" style="margin-top:12px">Password</label>
+      <input id="setup-pass" class="input" type="password" autocomplete="new-password" required>
+      <label class="field-label" for="setup-pass2" style="margin-top:12px">Password again</label>
+      <input id="setup-pass2" class="input" type="password" autocomplete="new-password" required>
+      <p id="setup-error" class="field-error" role="alert"></p>
+      <button class="btn btn-primary btn-block" type="submit" id="setup-submit">Create account</button>
+    </form>
   </div>
 
   <!-- ===================== App ===================== -->

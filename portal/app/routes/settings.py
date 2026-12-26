@@ -1,5 +1,6 @@
 """Routes: settings."""
 import asyncio
+from concurrent.futures import ThreadPoolExecutor
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
@@ -68,20 +69,25 @@ async def put_limits(request: Request, user=Depends(require("settings"))):
 # =====================================================================
 # Item pictures
 # =====================================================================
+# Skin lookups can wait seconds on Mojang; their own threads keep them from starving every other request.
+_skin_pool = ThreadPoolExecutor(max_workers=4, thread_name_prefix="skins")
+
+
 @router.get("/api/head/{name}.png")
 async def player_head(name: str, user=Depends(current_user)):
-    png = await asyncio.to_thread(skins.head, name)
+    png = await asyncio.get_running_loop().run_in_executor(_skin_pool, skins.head, name)
     if not png:
         return Response(status_code=404, headers={"Cache-Control": "private, max-age=300"})
     return Response(content=png, media_type="image/png", headers={"Cache-Control": "private, max-age=3600"})
 
 
-@router.get("/api/body/{name}.png")
-async def player_body(name: str, user=Depends(require("tab_players"))):
-    png = await asyncio.to_thread(skins.body, name)
-    if not png:
+@router.get("/api/skin/{name}.png")
+async def player_skin(name: str, user=Depends(require("tab_players"))):
+    sk = await asyncio.get_running_loop().run_in_executor(_skin_pool, skins.skin, name)
+    if not sk:
         return Response(status_code=404, headers={"Cache-Control": "private, max-age=300"})
-    return Response(content=png, media_type="image/png", headers={"Cache-Control": "private, max-age=3600"})
+    return Response(content=sk[0], media_type="image/png",
+                    headers={"Cache-Control": "private, max-age=3600", "X-Skin-Model": "slim" if sk[1] else "classic"})
 
 
 @router.get("/api/block/{name}.png")

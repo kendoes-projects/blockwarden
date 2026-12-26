@@ -56,4 +56,9 @@ jobs:
         run: |
           ver="${GITHUB_REF_NAME#v}"
           awk -v v="$ver" '$0 ~ "^## \\[?"v {f=1; next} /^## / && f {exit} f' CHANGELOG.md > notes.md
-          gh release create "$GITHUB_REF_NAME" --title "Blockwarden $ver" --notes-file notes.md
+          # a release made on the GitHub website already exists: just fill in its notes
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release edit "$GITHUB_REF_NAME" --title "Blockwarden $ver" --notes-file notes.md
+          else
+            gh release create "$GITHUB_REF_NAME" --title "Blockwarden $ver" --notes-file notes.md
+          fi
