@@ -48,7 +48,7 @@ def unwritable_folders():
         try:
             d.mkdir(parents=True, exist_ok=True)
             probe = d / ".bw-write-test"
-            probe.write_text("ok")
+            probe.write_text("ok", encoding="utf-8")
             probe.unlink()
         except OSError:
             bad.append(d)

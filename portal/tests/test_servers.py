@@ -377,7 +377,7 @@ def test_hub_names_folders_it_cant_write(tmp_path, monkeypatch):
     from app import hub
     ok, locked = tmp_path / "ok", tmp_path / "locked"
     ok.mkdir()
-    locked.write_text("a file where a folder should be")    # fails for root too, unlike chmod
+    locked.write_text("a file where a folder should be", encoding="utf-8")    # fails for root too, unlike chmod
     monkeypatch.setattr(config, "CONFIG_DIR", ok)
     monkeypatch.setattr(config, "SERVERS_DIR", locked)
     monkeypatch.setattr(config, "BACKUP_DIR", ok / "backups")

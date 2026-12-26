@@ -89,8 +89,8 @@ async def test_ftb_container(ftb, tmp_path, monkeypatch):
     ("fabric-server-mc.1.20.1-loader.0.15.11-launcher.1.0.1.jar", "fabric", "1.20.1", "0.15.11")])
 def test_a_server_folder_is_recognised_by_its_jar(server_folder, jar, loader, mc, version):
     (server_folder / "mods").mkdir()
-    (server_folder / "mods" / "forge-1.5-1.0.jar").write_text("a mod, not the server")
-    (server_folder / jar).write_text("")
+    (server_folder / "mods" / "forge-1.5-1.0.jar").write_text("a mod, not the server", encoding="utf-8")
+    (server_folder / jar).write_text("", encoding="utf-8")
     found = servertype.detect(server_folder)
     assert (found["loader"], found["mc_version"], found["loader_version"]) == (loader, mc, version)
 
