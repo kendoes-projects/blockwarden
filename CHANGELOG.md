@@ -2,6 +2,9 @@
 
 ## 0.10.0
 
+- **CurseForge packs that other apps may not download** (their authors turned it off, as with COBBLEVERSE)
+  are labelled in the search results, and picking one explains how to download its zip and upload it.
+  Before, Blockwarden created the server anyway and it failed to install on every start, forever.
 - **Unraid Community Apps templates for several servers**: the app and helper templates now set up the
   New servers folder, game ports, the servers' network and Edit pages in the Docker tab. The helper
   makes the `blockwarden` network itself and puts the app on it, so no installer or terminal step is needed.

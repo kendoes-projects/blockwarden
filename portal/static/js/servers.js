@@ -368,7 +368,7 @@
     const b = el('button', `pack${current ? ' picked' : ''}`); b.type = 'button';
     if (p.icon) { const img = el('img'); img.src = p.icon; img.alt = ''; img.loading = 'lazy'; img.referrerPolicy = 'no-referrer'; b.append(img); } else b.append(el('span', 'pack-noicon'));
     const t = el('span', 'pack-text');
-    t.append(el('strong', '', p.title), el('small', '', p.description || ''), el('span', 'pack-meta', [p.versions?.length && `Minecraft ${p.versions.join(', ')}`, p.downloads && `${Number(p.downloads).toLocaleString()} downloads`].filter(Boolean).join(' · ')));
+    t.append(el('strong', '', p.title), el('small', '', p.description || ''), el('span', 'pack-meta', [p.versions?.length && `Minecraft ${p.versions.join(', ')}`, p.downloads && `${Number(p.downloads).toLocaleString()} downloads`, p.manual && 'Download it yourself, then upload it'].filter(Boolean).join(' · ')));
     b.append(t);
     b.addEventListener('click', () => onPick(p, b));
     li.append(b);
@@ -433,8 +433,11 @@
 
   function cfNote() {
     const f = (W.cfFiles || []).find((x) => String(x.id) === $('ns-cf-ver').value);
-    $('ns-cf-note').textContent = f && !f.server_pack && W.info.control !== 'docker'
-      ? 'This version has no server pack, so it can’t be installed automatically here. Pick another version, or download the server files and use “My own files”.' : '';
+    const p = W.cfPack;
+    $('ns-cf-note').textContent = p?.manual
+      ? `${p.title}’s authors don’t let other apps download it, so it can’t be installed from here. Download the pack’s zip from ${p.page || 'its CurseForge page'} (the Download button, not the server pack), then choose “Upload a pack or files” and pick that zip.`
+      : f && !f.server_pack && W.info.control !== 'docker'
+        ? 'This version has no server pack, so it can’t be installed automatically here. Pick another version, or download the server files and use “Upload a pack or files”.' : '';
   }
 
   async function uploadFile(file, stateEl, dropEl) {
@@ -535,6 +538,7 @@
     if (W.src === 'modrinth' && !req.source.version_id) { $('ns-error').textContent = 'Pick a Modrinth pack and version.'; return; }
     if (W.src === 'curseforge' && !(req.source.mod_id && req.source.file_id)) { $('ns-error').textContent = 'Pick a CurseForge pack and version.'; return; }
     if (W.src === 'ftb' && !(req.source.pack_id && req.source.version_id)) { $('ns-error').textContent = 'Pick a Feed The Beast pack and version.'; return; }
+    if (W.src === 'curseforge' && W.cfPack?.manual) { $('ns-error').textContent = $('ns-cf-note').textContent; return; }
     if (W.src === 'upload' && !req.source.upload_id) { $('ns-error').textContent = 'Upload the server files first.'; return; }
     if (W.src === 'folder' && !req.source.folder) { $('ns-error').textContent = 'Pick a server folder.'; return; }
     if (W.src !== 'folder' && W.world === 'upload' && !req.world_upload) { $('ns-error').textContent = 'Upload the world first, or pick “New world”.'; return; }

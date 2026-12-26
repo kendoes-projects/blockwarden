@@ -173,7 +173,8 @@ async def cf_search(key, query, limit=20):
                                               "sortField": 2, "sortOrder": "desc", "pageSize": limit})
     return [{"id": m["id"], "slug": m.get("slug"), "title": m.get("name"), "description": (m.get("summary") or "")[:200],
              "icon": (m.get("logo") or {}).get("thumbnailUrl"), "downloads": m.get("downloadCount", 0),
-             "versions": sorted({g for f in m.get("latestFilesIndexes", []) for g in [f.get("gameVersion")] if g}, key=catalog.vkey)[-3:]}
+             "versions": sorted({g for f in m.get("latestFilesIndexes", []) for g in [f.get("gameVersion")] if g}, key=catalog.vkey)[-3:],
+             "manual": m.get("allowModDistribution") is False, "page": (m.get("links") or {}).get("websiteUrl")}
             for m in data or []]
 
 
@@ -185,6 +186,13 @@ def _mc_of(game_versions):
 def _cf_loader(game_versions):
     low = {g.lower() for g in game_versions or []}
     return next((x for x in ("neoforge", "forge", "fabric", "quilt") if x in low), None)
+
+
+def cf_manual_message(mod):
+    """Why a pack whose authors turned off downloads by other apps can't be installed directly, and what to do instead."""
+    page = (mod.get("links") or {}).get("websiteUrl") or "its CurseForge page"
+    return (f"{mod.get('name') or 'This pack'}'s authors don't let other apps download it. Download the pack's zip from {page} "
+            "(the Download button, not the server pack), then choose “Upload a pack or files” and pick that zip.")
 
 
 async def cf_pack_files(key, mod_id):

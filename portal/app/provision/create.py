@@ -251,6 +251,8 @@ async def _docker(r, info, say):
         env.update({"TYPE": "MODRINTH", "MODRINTH_MODPACK": si["pack"]["project"], "MODRINTH_VERSION": src["version_id"]})
     elif src["kind"] == "curseforge":
         p = await modpacks.cf_get(db.get_setting("curseforge_key"), f"/mods/{int(src['mod_id'])}")
+        if p.get("allowModDistribution") is False:     # the Minecraft container would fail to download it on every start
+            raise CreateError(modpacks.cf_manual_message(p))
         env.update({"TYPE": "AUTO_CURSEFORGE", "CF_API_KEY": db.get_setting("curseforge_key"), "CF_SLUG": p.get("slug", ""),
                     "CF_FILE_ID": str(src["file_id"])})
         _cf_downloads(folder, env)

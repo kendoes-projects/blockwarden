@@ -383,3 +383,40 @@ def test_hub_names_folders_it_cant_write(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "BACKUP_DIR", ok / "backups")
     assert hub.unwritable_folders() == [locked]
     assert (ok / "backups").is_dir() and not list(ok.glob(".bw-write-test"))
+
+
+async def test_curseforge_pack_that_blocks_other_apps(tmp_path, monkeypatch):
+    """A pack whose authors turned off third-party downloads would fail to install on every start, forever."""
+    from app.provision import modpacks
+    blocked = {"id": 7, "slug": "cobbleverse-cobblemon", "name": "COBBLEVERSE", "allowModDistribution": False,
+               "links": {"websiteUrl": "https://www.curseforge.com/minecraft/modpacks/cobbleverse-cobblemon"}}
+    fine = {"id": 8, "slug": "ok-pack", "name": "OK", "allowModDistribution": True}
+
+    async def cf_get(_key, path, params=None):
+        return [blocked, fine] if path == "/mods/search" else blocked
+    monkeypatch.setattr(modpacks, "cf_get", cf_get)
+    found = await modpacks.cf_search("k" * 30, "cobble")
+    assert [p["manual"] for p in found] == [True, False] and found[0]["page"].endswith("cobbleverse-cobblemon")
+
+    sent = {}
+
+    class Agent:
+        async def create(self, spec):
+            sent.update(spec)
+            return 200, {}
+
+    async def source_info(_src):
+        return {"mc": "1.21.1", "loader": "fabric"}
+    folder = tmp_path / "srv"
+    monkeypatch.setattr(create.agent_client, "helper", Agent())
+    monkeypatch.setattr(create, "_source_info", source_info)
+    monkeypatch.setattr(create.db, "get_setting", lambda *_: "k" * 30)
+    monkeypatch.setattr(create.registry, "new_server_dirs", lambda _: (folder, folder, folder))
+    monkeypatch.setattr(create.registry, "get", lambda _: {"spec": {}})
+    monkeypatch.setattr(create.registry, "update", lambda *_a, **_k: None)
+    r = {"slug": "cobble", "source": {"kind": "curseforge", "mod_id": 7, "file_id": 1}, "world_upload": None, "starters": [],
+         "settings": {"motd": "hi", "gamemode": "survival", "difficulty": "normal", "max_players": 5, "online_mode": True, "pvp": True,
+                      "whitelist": False, "hardcore": False, "seed": "", "port": 25570, "memory_mb": 8192}}
+    with pytest.raises(create.CreateError, match="Upload a pack or files") as e:
+        await create._docker(r, {}, lambda *_: None)
+    assert "cobbleverse-cobblemon" in str(e.value) and not sent
